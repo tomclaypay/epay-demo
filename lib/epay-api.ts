@@ -99,6 +99,18 @@ class EpayAPI {
     if (!response.ok) throw new Error("Failed to fetch bank withdrawal");
     return response.json();
   }
+
+  async getWithdrawalBanks() {
+    const response = await fetch(`${this.baseUrl}/withdrawal-banks`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-KEY": process.env.NEXT_PUBLIC_EPAY_API_KEY || "",
+      },
+    });
+    if (!response.ok) throw new Error("Failed to fetch bank withdrawal");
+    return response.json();
+  }
 }
 
 export { EpayAPI };

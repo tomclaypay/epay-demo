@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,6 +26,8 @@ import { apiService } from "@/lib/api-service";
 import { TransactionSuccessModal } from "@/components/transaction-success-modal";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { epayAPI } from "@/lib/epay-api";
+import { set } from "date-fns";
 
 export default function WithdrawPage() {
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
@@ -39,8 +41,25 @@ export default function WithdrawPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [successTransaction, setSuccessTransaction] = useState<any>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [banks, setBanks] = useState([]);
+
   const { t } = useLanguage();
   const router = useRouter();
+
+  useEffect(() => {
+    const fetchWithdrawalBanks = async () => {
+      try {
+        const withdrawalBanks = await epayAPI.getWithdrawalBanks();
+        if (withdrawalBanks && withdrawalBanks.withdrawalBanks.length > 0) {
+          setBanks(withdrawalBanks.withdrawalBanks);
+          setBankNameDest(withdrawalBanks.withdrawalBanks[0]);
+        }
+      } catch (error) {
+        console.error("Error fetching withdrawal banks:", error);
+      }
+    };
+    fetchWithdrawalBanks();
+  }, []);
 
   const withdrawOptions = [
     {
@@ -266,10 +285,11 @@ export default function WithdrawPage() {
                       <SelectValue placeholder={t("selectBank")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="vietcombank">Vietcombank</SelectItem>
-                      <SelectItem value="techcombank">Techcombank</SelectItem>
-                      <SelectItem value="bidv">BIDV</SelectItem>
-                      <SelectItem value="mbbank">MB Bank</SelectItem>
+                      {banks.map((bank: any) => (
+                        <SelectItem key={bank} value={bank}>
+                          {bank}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
