@@ -19,8 +19,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ArrowLeftIcon, CreditCardIcon, CoinsIcon } from "lucide-react";
-import { Header } from "@/components/header";
-import { Sidebar } from "@/components/sidebar";
 import { useLanguage } from "@/contexts/language-context";
 import { apiService } from "@/lib/api-service";
 import { epayAPI } from "@/lib/epay-api";
@@ -284,11 +282,9 @@ export default function DepositPage() {
   };
 
   return (
-    <div className="flex h-screen bg-background">
-      <Sidebar />
-      <div className="flex-1 flex flex-col">
-        <Header />
-        <main className="flex-1 p-6">
+    <div>
+      <div>
+        <section>
           {!selectedOption ? (
             <div className="space-y-6">
               <div>
@@ -347,7 +343,7 @@ export default function DepositPage() {
           ) : (
             renderDepositForm()
           )}
-        </main>
+        </section>
       </div>
       <TransactionSuccessModal
         isOpen={showSuccessModal}

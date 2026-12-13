@@ -1,6 +1,10 @@
 export const translations = {
   vi: {
     // Header
+    balanceLabel: "Số dư",
+    switchLanguage: "Đổi sang tiếng Anh",
+    mainMenu: "Menu chính",
+    navHistory: "Lịch sử",
     balance: "USD",
 
     // Sidebar
@@ -127,6 +131,10 @@ export const translations = {
   },
   en: {
     // Header
+    balanceLabel: "Balance",
+    switchLanguage: "Switch to Vietnamese",
+    mainMenu: "Main menu",
+    navHistory: "History",
     balance: "USD",
 
     // Sidebar

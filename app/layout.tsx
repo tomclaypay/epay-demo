@@ -1,27 +1,20 @@
 import type React from "react";
 import type { Metadata } from "next";
-import { Playfair_Display, Source_Sans_3 } from "next/font/google";
+import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
+import { AppShell } from "@/components/app-shell";
 import { LanguageProvider } from "@/contexts/language-context";
 
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-playfair",
-  weight: ["400", "700"],
-});
-
-const sourceSans = Source_Sans_3({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-source-sans",
+const beVietnam = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--font-be-vietnam",
 });
 
 export const metadata: Metadata = {
-  title: "Crypto Exchange - Nạp Rút Tiền",
-  description: "Giao diện nạp rút tiền VND và cryptocurrency chuyên nghiệp",
-  generator: "v0.app",
+  title: "ePay demo",
+  description: "Thử quy trình nạp và rút tiền qua cổng ePay",
 };
 
 export default function RootLayout({
@@ -30,12 +23,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="vi"
-      className={`${playfair.variable} ${sourceSans.variable} antialiased`}
-    >
-      <body className="font-sans">
-        <LanguageProvider>{children}</LanguageProvider>
+    <html lang="vi" className={`${beVietnam.variable} antialiased`}>
+      <body>
+        <LanguageProvider>
+          <AppShell>{children}</AppShell>
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -4,26 +4,32 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Updated color tokens to match crypto exchange design brief */
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.35 0 0);
-  --card: oklch(0.98 0 0);
-  --card-foreground: oklch(0.35 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.35 0 0);
-  --primary: oklch(0.55 0.15 200);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.65 0.2 35);
-  --secondary-foreground: oklch(1 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.45 0 0);
-  --accent: oklch(0.65 0.2 35);
-  --accent-foreground: oklch(1 0 0);
-  --destructive: oklch(0.55 0.25 25);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.92 0 0);
-  --input: oklch(1 0 0);
-  --ring: oklch(0.55 0.15 200 / 0.5);
+  --background: #ffffff;
+  --foreground: #1d2b31;
+  --card: #ffffff;
+  --card-foreground: #1d2b31;
+  --popover: #ffffff;
+  --popover-foreground: #1d2b31;
+  --primary: #007489;
+  --primary-hover: #005f71;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f7f8;
+  --secondary-foreground: #1d2b31;
+  --muted: #f3f7f8;
+  --muted-foreground: #4d626b;
+  --accent: #e3f2f5;
+  --accent-foreground: #1d2b31;
+  --destructive: #a32c24;
+  --destructive-foreground: #ffffff;
+  --border: #dfe7ea;
+  --input: #a9bcc3;
+  --ring: #007489;
+  --waiting: #6f4900;
+  --waiting-bg: #fff3d9;
+  --done: #0b5c45;
+  --done-bg: #e0f1ec;
+  --cancel: #a32c24;
+  --cancel-bg: #fbe9e7;
   --chart-1: oklch(0.6 0.2 200);
   --chart-2: oklch(0.65 0.2 35);
   --chart-3: oklch(0.65 0.2 140);
@@ -77,6 +83,14 @@
 }
 
 @theme inline {
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --color-primary-hover: var(--primary-hover);
+  --color-waiting: var(--waiting);
+  --color-waiting-bg: var(--waiting-bg);
+  --color-done: var(--done);
+  --color-done-bg: var(--done-bg);
+  --color-cancel: var(--cancel);
+  --color-cancel-bg: var(--cancel-bg);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -120,6 +134,10 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground text-[0.9375rem] leading-normal tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }

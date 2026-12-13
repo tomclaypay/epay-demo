@@ -11,8 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Header } from "@/components/header";
-import { Sidebar } from "@/components/sidebar";
 import { useLanguage } from "@/contexts/language-context";
 import {
   ChevronLeftIcon,
@@ -52,11 +50,9 @@ export default function TransactionsPage() {
   ];
 
   return (
-    <div className="flex h-screen bg-background">
-      <Sidebar />
-      <div className="flex-1 flex flex-col">
-        <Header />
-        <main className="flex-1 p-6 overflow-auto">
+    <div>
+      <div>
+        <section>
           <div className="space-y-6">
             <div>
               <h1 className="text-3xl font-bold mb-2">
@@ -275,7 +271,7 @@ export default function TransactionsPage() {
               </>
             )}
           </div>
-        </main>
+        </section>
       </div>
     </div>
   );
