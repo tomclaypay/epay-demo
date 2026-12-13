@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { errorResponse, exceptionResponse } from "@/lib/api-error";
 import { epayAPI } from "@/lib/epay-api";
+import { exclusive } from "@/lib/exclusive";
 import {
   addressMatchesChain,
   CHAINS,
   checkAmount,
+  newOrderId,
   round2,
   usdToVnd,
   type AccountData,
+  type AmountError,
   type Order,
 } from "@/lib/orders";
 import { loadTransactions, saveTransactions } from "@/lib/supabase";
@@ -16,6 +19,26 @@ export const dynamic = "force-dynamic";
 
 const text = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
+
+/** Trả về lỗi khi số tiền không hợp lệ hoặc vượt số dư, khi đó không trừ. */
+const debit = (method: Order["method"], amount: unknown) =>
+  exclusive(async (): Promise<AmountError | null> => {
+    const account: AccountData = await loadTransactions("epay", "account.json");
+    const balance = account.balances[0];
+    const invalid = checkAmount("withdraw", method, amount, balance.available);
+    if (invalid) return invalid;
+    balance.available = round2(balance.available - round2(amount as number));
+    await saveTransactions(account, "epay", "account.json");
+    return null;
+  });
+
+const refund = (amount: number) =>
+  exclusive(async () => {
+    const account: AccountData = await loadTransactions("epay", "account.json");
+    const balance = account.balances[0];
+    balance.available = round2(balance.available + amount);
+    await saveTransactions(account, "epay", "account.json");
+  });
 
 // Số tiền tính bằng USD.
 export async function POST(request: Request) {
@@ -36,19 +59,14 @@ export async function POST(request: Request) {
       return errorResponse("missingFields");
     }
 
-    const before: AccountData = await loadTransactions("epay", "account.json");
-    const invalid = checkAmount(
-      "withdraw",
-      method,
-      body.amount,
-      before.balances[0].available
-    );
-    if (invalid) return errorResponse(invalid);
     if (method === "crypto" && !addressMatchesChain(chain!, address))
       return errorResponse("badAddress");
+    // Trừ trước khi gọi ePay, nếu không nhiều lệnh cùng lúc sẽ rút quá số dư.
+    const invalid = await debit(method, body.amount);
+    if (invalid) return errorResponse(invalid);
 
     const order: Order = {
-      transactionId: `WTH_${Date.now()}`,
+      transactionId: newOrderId("WTH"),
       method,
       type: "withdraw",
       amount: round2(body.amount),
@@ -64,35 +82,38 @@ export async function POST(request: Request) {
         bank: bank.bankNameDest,
         last4: bank.bankAccountNumberDest.slice(-4),
       };
-      const { code } = await epayAPI.createWithdraw({
-        ...bank,
-        amount: order.amountVnd,
-        ref: order.transactionId,
-        mt5Id: "123456",
-      });
-      order.ref = code;
     } else {
       order.destination = { chain: chain!, address };
-      const { code } = await epayAPI.createWithdrawalCrypto({
-        chainName: chain!,
-        customerId: "1",
-        mt5Id: "1",
-        usdAmount: order.amount,
-        toAddress: address,
-        ref: order.transactionId,
-      });
-      order.ref = code;
     }
 
-    // Đọc lại sau khi gọi ePay để không ghi đè callback về trong lúc chờ.
-    const account: AccountData = await loadTransactions("epay", "account.json");
-    const balance = account.balances[0];
-    balance.available = round2(balance.available - order.amount);
-    await saveTransactions(account, "epay", "account.json");
+    try {
+      const { code } =
+        method === "vietqr"
+          ? await epayAPI.createWithdraw({
+              ...bank,
+              amount: usdToVnd(order.amount),
+              ref: order.transactionId,
+              mt5Id: "123456",
+            })
+          : await epayAPI.createWithdrawalCrypto({
+              chainName: chain!,
+              customerId: "1",
+              mt5Id: "1",
+              usdAmount: order.amount,
+              toAddress: address,
+              ref: order.transactionId,
+            });
+      order.ref = code;
+    } catch (error) {
+      await refund(order.amount).catch(console.error);
+      throw error;
+    }
 
-    const data = await loadTransactions("epay", "transactions.json");
-    data.transactions.unshift(order);
-    await saveTransactions(data, "epay", "transactions.json");
+    await exclusive(async () => {
+      const data = await loadTransactions("epay", "transactions.json");
+      data.transactions.unshift(order);
+      await saveTransactions(data, "epay", "transactions.json");
+    });
 
     return NextResponse.json(order);
   } catch (error) {

@@ -208,3 +208,5 @@ Trang chạy với tiền thật hay môi trường thử? Nếu là môi trư�
 - **Đang đối soát** thì khung số tiền chỉ hiện số VND thực nhận, không hiện số USD, vì số USD chưa chốt.
 - **Bảng lịch sử năm cột** bắt đầu từ 1024px. Từ 768 đến 1023px dùng kiểu hàng như điện thoại vì thanh bên trái đã chiếm chỗ.
 - **Lịch sử trống** dùng nút "Tạo lệnh nạp", không phải "Tạo lệnh nạp khác".
+- **Mọi lần ghi lệnh và số dư xếp hàng** (`lib/exclusive.ts`), và lệnh rút trừ số dư trước khi gọi ePay, hoàn lại nếu ePay lỗi. Trước đó năm lệnh rút gửi cùng lúc đều qua dù số dư chỉ đủ một. Hàng đợi chỉ có tác dụng trong một tiến trình: nếu máy chủ chạy nhiều bản cùng lúc (Vercel có thể làm vậy) thì cần cách 3, chuyển sang bảng Supabase.
+- **Trang của lệnh đã hủy vẫn hỏi lại, 15 giây một lần,** vì tiền có thể về muộn và ePay gửi `SUCCEED` sau `CANCELED`. Lệnh thành công thì ngừng hẳn.

@@ -3,7 +3,20 @@ import { createClient } from "@supabase/supabase-js";
 
 export const supabase = createClient(
   process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY! // cần key có quyền "service role" để ghi file
+  process.env.SUPABASE_SERVICE_ROLE_KEY!, // cần key có quyền "service role" để ghi file
+  {
+    global: {
+      // no-store: Next lưu đệm mọi lần đọc, kể cả ở route force-dynamic.
+      // Thời hạn: các lần ghi xếp hàng (lib/exclusive.ts), một lần treo sẽ chặn
+      // tất cả.
+      fetch: (input, init) =>
+        fetch(input, {
+          ...init,
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000),
+        }),
+    },
+  }
 );
 
 export async function loadTransactions(bucket: string, filePath: string) {

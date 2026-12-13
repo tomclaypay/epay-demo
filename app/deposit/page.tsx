@@ -61,7 +61,8 @@ function VietqrDeposit() {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   // caret: số chữ số đứng trước con trỏ, để đặt lại sau khi thêm dấu phân cách.
-  const [{ amount, caret }, setField] = useState({ amount: 0, caret: 0 });
+  const [field, setField] = useState({ amount: 0, caret: 0 });
+  const { amount, caret } = field;
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -70,7 +71,9 @@ function VietqrDeposit() {
     if (document.activeElement !== input.current) return;
     const position = caretAfterFormat(text, caret);
     input.current?.setSelectionRange(position, position);
-  }, [text, caret, amount]);
+    // Theo cả field: gõ chữ lạc không đổi số hay vị trí, nhưng React vẫn đặt lại
+    // ô nhập và đẩy con trỏ về cuối.
+  }, [text, caret, field]);
 
   const describe = useErrorText("deposit", "vietqr");
   const invalid = amount ? checkAmount("deposit", "vietqr", amount) : null;

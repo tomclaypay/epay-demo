@@ -21,23 +21,26 @@ export default function OrderPage() {
   const { t } = useLanguage();
   const [order, setOrder] = useState<Order | null>(null);
   const [missing, setMissing] = useState(false);
-  const wasWaiting = useRef(false);
+  const lastStatus = useRef<string>();
 
   const load = async () => {
     try {
       const next = await apiService.getOrder(decodeURIComponent(transactionId));
-      const settled = isSettled(next.status);
-      if (settled && wasWaiting.current) notifyBalanceChanged();
-      wasWaiting.current = !settled;
+      // Tính cả lần tải đầu: lệnh có thể xong khi người dùng đang ở trang khác.
+      if (isSettled(next.status) && next.status !== lastStatus.current)
+        notifyBalanceChanged();
+      lastStatus.current = next.status;
       setOrder(next);
     } catch (error) {
       if (!(error instanceof ApiError && error.code === "notFound")) throw error;
       setMissing(true);
     }
   };
+  // Lệnh đã hủy vẫn có thể thành công khi tiền về muộn, nên hỏi tiếp nhưng thưa.
   const { failures } = usePoll(
     load,
-    !missing && !(order && isSettled(order.status))
+    !missing && order?.status !== "success",
+    order?.status === "cancel" ? 15000 : 4000
   );
 
   return (

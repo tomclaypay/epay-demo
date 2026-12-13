@@ -76,6 +76,10 @@ export function addressMatchesChain(chain: Chain, address: string): boolean {
     : /^0x[0-9a-fA-F]{40}$/.test(address);
 }
 
+/** Phần ngẫu nhiên tách hai lệnh tạo trong cùng một mili giây. */
+export const newOrderId = (prefix: "DEP" | "WTH"): string =>
+  `${prefix}_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
+
 export const round2 = (n: number): number => Math.round(n * 100) / 100;
 export const vndToUsd = (vnd: number): number => round2(vnd / USD_VND_RATE);
 export const usdToVnd = (usd: number): number => Math.round(usd * USD_VND_RATE);

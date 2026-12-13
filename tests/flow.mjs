@@ -126,3 +126,39 @@ test("một lệnh, và lệnh không tồn tại", async () => {
   const r = await api("/api/transactions/KHONG_CO");
   assert.deepEqual([r.status, r.body.code], [404, "notFound"]);
 });
+test("năm lệnh rút cùng lúc không vượt được số dư", async () => {
+  await reset();
+  const all = await Promise.all(Array.from({ length: 5 }, () => api("/api/withdraw", { ...bank, amount: 1000 })));
+  assert.deepEqual(all.map((r) => r.body.code ?? r.status).sort(), [200, "insufficient", "insufficient", "insufficient", "insufficient"]);
+  const s = await state();
+  assert.deepEqual([s.available, s.transactions.length, s.epayCalls.length], [250, 1, 1]);
+});
+test("năm lệnh rút nhỏ cùng lúc: đủ năm lệnh, mã khác nhau", async () => {
+  await reset();
+  await Promise.all(Array.from({ length: 5 }, () => api("/api/withdraw", bank)));
+  const s = await state();
+  assert.deepEqual([s.available, new Set(s.transactions.map((o) => o.transactionId)).size], [1000, 5]);
+});
+test("callback về đúng lúc có lệnh mới: không mất trạng thái, gửi lại không cộng thêm", async () => {
+  for (let i = 0; i < 10; i++) {
+    await reset();
+    const { body: o } = await api("/api/deposit", { method: "vietqr", amount: 2300000 });
+    const paid = () => callback({ orderCode: o.ref, orderAmount: 2300000 });
+    await Promise.all([api("/api/deposit", { method: "vietqr", amount: 500000 }), paid()]);
+    await paid();
+    const s = await state();
+    assert.deepEqual([s.available, s.transactions.length, s.transactions.find((t) => t.ref === o.ref).status], [1350, 2, "success"]);
+  }
+});
+test("đọc lại luôn thấy dữ liệu mới, không qua bộ nhớ đệm", async () => {
+  const seen = [];
+  for (const [status, available] of [["pending", 10], ["success", 20]]) {
+    await reset({ available, transactions: [{ ...rows[1], transactionId: "DEP_MOI", status }] });
+    seen.push([
+      (await api("/api/transactions/DEP_MOI")).body.status,
+      (await api("/api/transactions?limit=10")).body.transactions[0].status,
+      (await api("/api/account")).body.balances[0].available,
+    ]);
+  }
+  assert.deepEqual(seen, [["pending", "pending", 10], ["success", "success", 20]]);
+});
