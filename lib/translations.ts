@@ -209,6 +209,26 @@ export const translations = {
 
     // Withdraw outcome unknown
     errWithdrawUnsure: "Chưa có xác nhận từ ePay. Lệnh có thể đã được nhận, hãy kiểm tra bên ePay trước khi tạo lại.",
+
+    // History page
+    sumDeposits: "Đã nạp",
+    sumWithdrawals: "Đã rút",
+    searchByCode: "Tìm theo mã lệnh hoặc mã ePay",
+    filterAll: "Tất cả",
+    filterDeposit: "Nạp",
+    filterWithdraw: "Rút",
+    colOrder: "Giao dịch",
+    colCode: "Mã ePay",
+    colTime: "Thời gian",
+    colStatus: "Trạng thái",
+    statusPending: "Đang xử lý",
+    statusVerifying: "Đang đối soát",
+    statusDone: "Hoàn thành",
+    statusCanceled: "Đã hủy",
+    pageOf: "Trang {page} / {total}",
+    emptyHistory: "Chưa có giao dịch nào",
+    emptySearch: "Không có lệnh nào khớp",
+    historyFailed: "Không tải được lịch sử",
   },
   en: {
     // Header
@@ -420,6 +440,26 @@ export const translations = {
 
     // Withdraw outcome unknown
     errWithdrawUnsure: "No confirmation from ePay. The order may have gone through, so check with ePay before creating it again.",
+
+    // History page
+    sumDeposits: "Deposited",
+    sumWithdrawals: "Withdrawn",
+    searchByCode: "Search by order ID or ePay code",
+    filterAll: "All",
+    filterDeposit: "Deposits",
+    filterWithdraw: "Withdrawals",
+    colOrder: "Transaction",
+    colCode: "ePay code",
+    colTime: "Time",
+    colStatus: "Status",
+    statusPending: "Processing",
+    statusVerifying: "Under review",
+    statusDone: "Complete",
+    statusCanceled: "Canceled",
+    pageOf: "Page {page} / {total}",
+    emptyHistory: "No transactions yet",
+    emptySearch: "No orders match",
+    historyFailed: "Could not load the history",
   },
 };
 

@@ -1,278 +1,233 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
+import Link from "next/link";
+import { controlClass } from "@/components/order-form";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/contexts/language-context";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  SearchIcon,
-  TrendingUpIcon,
-  TrendingDownIcon,
-  ActivityIcon,
-  DollarSignIcon,
-} from "lucide-react";
 import { useTransactions } from "@/hooks/use-api";
-import { TransactionCard } from "@/components/transaction-card";
+import { formatDateTime, formatNumber, formatUsd } from "@/lib/format";
+import type { Order, OrderStatus, OrderType } from "@/lib/orders";
+import type { TranslationKey } from "@/lib/translations";
+import { cn } from "@/lib/utils";
 
-export default function TransactionsPage() {
-  const [filter, setFilter] = useState("all");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState("");
-  const { t } = useLanguage();
+const FILTERS: { type?: OrderType; label: TranslationKey }[] = [
+  { label: "filterAll" },
+  { type: "deposit", label: "filterDeposit" },
+  { type: "withdraw", label: "filterWithdraw" },
+];
 
-  const transactionParams = useMemo(
-    () => ({
-      page: currentPage,
-      limit: 10,
-      type: filter === "all" ? undefined : (filter as "deposit" | "withdraw"),
-      search: searchTerm,
-    }),
-    [currentPage, filter, searchTerm]
-  );
+const PENDING = {
+  label: "statusPending",
+  className: "bg-waiting-bg text-waiting",
+} as const;
+const STATUS: Record<
+  OrderStatus,
+  { label: TranslationKey; className: string }
+> = {
+  pending: PENDING,
+  verifying: { ...PENDING, label: "statusVerifying" },
+  success: { label: "statusDone", className: "bg-done-bg text-done" },
+  cancel: { label: "statusCanceled", className: "bg-cancel-bg text-cancel" },
+};
 
-  const { transactions, loading, pagination, stats } =
-    useTransactions(transactionParams);
+const COLUMNS =
+  "lg:grid-cols-[1.5fr_1fr_6.5rem_7.5rem_8.25rem] lg:gap-x-3.5 lg:px-2";
 
-  const filterOptions = [
-    { value: "all", label: t("allTransactions") },
-    { value: "deposit", label: t("deposits") },
-    { value: "withdraw", label: t("withdrawals") },
-  ];
+export default function HistoryPage() {
+  const { language, t } = useLanguage();
+  const [page, setPage] = useState(1);
+  const [type, setType] = useState<OrderType>();
+  const [search, setSearch] = useState("");
+  const { transactions, pagination, stats, loading, error, reload } =
+    useTransactions({ page, limit: 10, type, search: search.trim() });
+
+  const sums = [
+    ["sumDeposits", stats?.totalDeposits],
+    ["sumWithdrawals", stats?.totalWithdrawals],
+    ["difference", stats?.netBalance],
+  ] as const;
 
   return (
-    <div>
-      <div>
-        <section>
-          <div className="space-y-6">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">
-                {t("transactionHistory")}
-              </h1>
-              <p className="text-muted-foreground">
-                {t("viewAllTransactions")}
-              </p>
-            </div>
+    <div className="max-w-4xl">
+      <h1 className="mb-5 text-2xl leading-tight font-semibold tracking-tight">
+        {t("transactionHistory")}
+      </h1>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    {t("totalDeposits")}
-                  </CardTitle>
-                  <TrendingUpIcon className="h-4 w-4 text-green-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-green-600">
-                    {stats?.totalDeposits.toLocaleString()} USD
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {stats?.depositCount} {t("transactions")}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    {t("totalWithdrawals")}
-                  </CardTitle>
-                  <TrendingDownIcon className="h-4 w-4 text-red-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-red-600">
-                    {stats?.totalWithdrawals.toLocaleString()} USD
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {stats?.withdrawalCount} {t("transactions")}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    {t("netBalance")}
-                  </CardTitle>
-                  <DollarSignIcon className="h-4 w-4 text-blue-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-blue-600">
-                    {(
-                      stats?.totalDeposits - stats?.totalWithdrawals
-                    ).toLocaleString()}{" "}
-                    USD
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t("difference")}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    {t("totalTransactions")}
-                  </CardTitle>
-                  <ActivityIcon className="h-4 w-4 text-purple-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-purple-600">
-                    {stats?.depositCount + stats?.withdrawalCount}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t("allTime")}
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex flex-col md:flex-row gap-4">
-                  <div className="relative flex-1">
-                    <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder={t("searchTransactions")}
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-
-                  <Select value={filter} onValueChange={setFilter}>
-                    <SelectTrigger className="w-full md:w-48">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {filterOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </CardContent>
-            </Card>
-
-            {loading ? (
-              <Card>
-                <CardContent className="py-12">
-                  <div className="flex flex-col items-center gap-4">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                    <p className="text-muted-foreground">
-                      {t("loadingTransactions")}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <>
-                <div className="space-y-3">
-                  {transactions.map((transaction) => (
-                    <TransactionCard
-                      key={transaction.id}
-                      transaction={transaction}
-                    />
-                  ))}
-
-                  {transactions.length === 0 && (
-                    <Card>
-                      <CardContent className="py-12 text-center">
-                        <ActivityIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                        <h3 className="text-lg font-medium mb-2">
-                          {t("noTransactionsFound")}
-                        </h3>
-                        <p className="text-muted-foreground">
-                          {searchTerm
-                            ? t("tryDifferentSearch")
-                            : t("noTransactionsYet")}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
-
-                {pagination && pagination.totalPages > 1 && (
-                  <Card>
-                    <CardContent className="p-4">
-                      <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                        <p className="text-sm text-muted-foreground">
-                          {t("showing")} {(currentPage - 1) * 10 + 1} -{" "}
-                          {Math.min(currentPage * 10, pagination.total)}{" "}
-                          {t("of")} {pagination.total} {t("transactions")}
-                        </p>
-
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              setCurrentPage((prev) => Math.max(1, prev - 1))
-                            }
-                            disabled={currentPage === 1}
-                          >
-                            <ChevronLeftIcon className="h-4 w-4" />
-                            {t("previous")}
-                          </Button>
-
-                          <div className="flex items-center gap-1">
-                            {Array.from(
-                              { length: Math.min(5, pagination.totalPages) },
-                              (_, i) => {
-                                const page = i + 1;
-                                return (
-                                  <Button
-                                    key={page}
-                                    variant={
-                                      currentPage === page
-                                        ? "default"
-                                        : "outline"
-                                    }
-                                    size="sm"
-                                    onClick={() => setCurrentPage(page)}
-                                    className="w-8 h-8 p-0"
-                                  >
-                                    {page}
-                                  </Button>
-                                );
-                              }
-                            )}
-                          </div>
-
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              setCurrentPage((prev) =>
-                                Math.min(pagination.totalPages, prev + 1)
-                              )
-                            }
-                            disabled={currentPage === pagination.totalPages}
-                          >
-                            {t("next")}
-                            <ChevronRightIcon className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              </>
-            )}
+      <dl className="mb-6 flex flex-wrap gap-x-6 gap-y-2.5 md:gap-x-11">
+        {sums.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm text-muted-foreground md:text-[0.9375rem]">
+              {t(label)}
+            </dt>
+            <dd className="font-semibold md:text-xl">
+              {value === undefined ? "–" : formatUsd(value, language)}
+            </dd>
           </div>
-        </section>
+        ))}
+      </dl>
+
+      <div className="mb-2 flex flex-wrap gap-2.5">
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
+          placeholder={t("searchByCode")}
+          aria-label={t("searchByCode")}
+          autoComplete="off"
+          spellCheck={false}
+          className={cn(controlClass, "h-11 w-auto flex-[1_1_14rem]")}
+        />
+        <div
+          role="group"
+          aria-label={t("colOrder")}
+          className="flex w-full overflow-hidden rounded-lg border border-input sm:w-auto"
+        >
+          {FILTERS.map((filter) => (
+            <button
+              key={filter.label}
+              type="button"
+              aria-pressed={type === filter.type}
+              onClick={() => {
+                setType(filter.type);
+                setPage(1);
+              }}
+              className="h-10.5 flex-1 border-input px-3.5 whitespace-nowrap not-first:border-l hover:bg-muted focus-visible:-outline-offset-2 aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-primary"
+            >
+              {t(filter.label)}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {error ? (
+        <div role="alert" className="py-8">
+          <p className="mb-4">{t("historyFailed")}</p>
+          <Button variant="outline" className="h-11" onClick={reload}>
+            {t("retry")}
+          </Button>
+        </div>
+      ) : transactions.length > 0 ? (
+        <div
+          aria-busy={loading}
+          className={cn("transition-opacity", loading && "opacity-50")}
+        >
+          <div
+            aria-hidden
+            className={cn(
+              "hidden border-b py-2.5 text-sm text-muted-foreground lg:grid",
+              COLUMNS
+            )}
+          >
+            <span>{t("colOrder")}</span>
+            <span>{t("colCode")}</span>
+            <span>{t("colTime")}</span>
+            <span className="text-right">USD</span>
+            <span>{t("colStatus")}</span>
+          </div>
+          <ul>
+            {transactions.map((order) => (
+              <li key={order.transactionId}>
+                <OrderRow order={order} />
+              </li>
+            ))}
+          </ul>
+          {pagination && pagination.totalPages > 1 && (
+            <div className="mt-5 flex items-center justify-between gap-3">
+              <Button
+                variant="outline"
+                className="h-11"
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+              >
+                {t("previous")}
+              </Button>
+              <p role="status" className="text-muted-foreground">
+                {t("pageOf", {
+                  page: String(page),
+                  total: String(pagination.totalPages),
+                })}
+              </p>
+              <Button
+                variant="outline"
+                className="h-11"
+                disabled={page >= pagination.totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                {t("next")}
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : loading ? (
+        <div aria-busy="true" className="space-y-3 pt-3">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-12" />
+          ))}
+        </div>
+      ) : search.trim() || type ? (
+        <p role="status" className="py-8">
+          {t("emptySearch")}
+        </p>
+      ) : (
+        <div className="py-8">
+          <p className="mb-4">{t("emptyHistory")}</p>
+          <Button asChild className="h-11">
+            <Link href="/deposit">{t("createDeposit")}</Link>
+          </Button>
+        </div>
+      )}
     </div>
+  );
+}
+
+function OrderRow({ order }: { order: Order }) {
+  const { language, t } = useLanguage();
+  const isDeposit = order.type === "deposit";
+  const status = STATUS[order.status] ?? PENDING;
+
+  return (
+    <Link
+      href={`/transactions/${encodeURIComponent(order.transactionId)}`}
+      className={cn(
+        "grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 border-b px-0.5 py-3.5 hover:bg-muted",
+        COLUMNS
+      )}
+    >
+      <span>
+        <span className="block font-semibold">
+          {t(isDeposit ? "deposit" : "withdraw")}
+        </span>
+        <span className="text-sm text-muted-foreground">
+          {order.method === "vietqr" ? "VietQR" : "Crypto"}
+        </span>
+      </span>
+      <span className="hidden min-w-0 wrap-anywhere lg:block">
+        {order.ref || order.transactionId}
+      </span>
+      <time
+        dateTime={order.createdAt}
+        className="col-start-1 row-start-2 text-sm text-muted-foreground lg:col-start-auto lg:row-start-auto lg:text-[0.9375rem] lg:text-foreground"
+      >
+        {formatDateTime(order.createdAt, language)}
+      </time>
+      <span className="col-start-2 row-start-1 text-right font-semibold lg:col-start-auto lg:row-start-auto">
+        {isDeposit ? "+" : "−"}
+        {formatNumber(order.amount, language, 2)}
+        <span className="lg:sr-only"> USD</span>
+      </span>
+      <span
+        className={cn(
+          "col-start-2 row-start-2 justify-self-end rounded-md px-2.25 py-0.75 text-sm font-medium whitespace-nowrap lg:col-start-auto lg:row-start-auto lg:justify-self-start",
+          status.className
+        )}
+      >
+        {t(status.label)}
+      </span>
+    </Link>
   );
 }
