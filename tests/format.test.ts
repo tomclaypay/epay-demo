@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { caretAfterFormat, formatStepTime, formatUsd, formatVnd, parseVnd } from "../lib/format.ts";
+import { caretAfterFormat, formatNumber, formatStepTime, formatUsd, formatVnd, parseVnd } from "../lib/format.ts";
 
 test("tiền theo ngôn ngữ", () => {
   assert.equal(formatUsd(1250, "vi"), "1.250,00 USD");
@@ -17,4 +17,7 @@ test("giờ của bước: khác ngày thì kèm ngày", () => {
   const at = new Date(2026, 11, 13, 10, 42, 5);
   assert.equal(formatStepTime(at.toISOString(), "vi", new Date(2026, 11, 13, 23)), "10:42:05");
   assert.equal(formatStepTime(at.toISOString(), "vi", new Date(2026, 11, 14, 1)), "13/12 10:42:05");
+});
+test("số trong ô nhập theo ngôn ngữ", () => {
+  assert.deepEqual([formatNumber(2_300_000, "vi"), formatNumber(2_300_000, "en")], ["2.300.000", "2,300,000"]);
 });

@@ -5,6 +5,7 @@ import type {
   Order,
   OrderType,
 } from "./orders.ts";
+import type { TranslationKey } from "./translations.ts";
 
 export interface PaymentMethod {
   id: string;
@@ -52,6 +53,21 @@ export class ApiError extends Error {
     this.code = code;
   }
 }
+
+const ERROR_KEYS: Record<string, TranslationKey> = {
+  notNumber: "errNotNumber",
+  outOfRange: "errOutOfRange",
+  notWhole: "errNotWhole",
+  insufficient: "errInsufficient",
+  missingFields: "errMissingFields",
+  badAddress: "errBadAddress",
+  gateway: "errGateway",
+  network: "errNetwork",
+};
+
+/** Câu báo lỗi cho một mã lỗi. Mã lạ được coi là lỗi máy chủ. */
+export const errorKey = (code: string): TranslationKey =>
+  ERROR_KEYS[code] ?? "errServer";
 
 async function request<T>(path: string, body?: object): Promise<T> {
   let response: Response;

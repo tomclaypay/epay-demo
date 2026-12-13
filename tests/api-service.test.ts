@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { apiService } from "../lib/api-service.ts";
+import { apiService, errorKey } from "../lib/api-service.ts";
 
 const answer = (status: number, body: string) => {
   const urls: string[] = [];
@@ -25,4 +25,7 @@ test("phản hồi không phải JSON là lỗi máy chủ", async () => {
 test("mất mạng có mã riêng", async () => {
   globalThis.fetch = async () => { throw new TypeError("Failed to fetch"); };
   await assert.rejects(apiService.getOrder("DEP_1"), { code: "network" });
+});
+test("mã lỗi ra câu dịch, mã lạ là lỗi máy chủ", () => {
+  assert.deepEqual(["insufficient", "gateway", "network", "xyz"].map(errorKey), ["errInsufficient", "errGateway", "errNetwork", "errServer"]);
 });

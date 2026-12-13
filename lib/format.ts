@@ -2,14 +2,17 @@ import type { Language } from "./translations.ts";
 
 const locale = (lang: Language) => (lang === "vi" ? "vi-VN" : "en-US");
 
+export const formatNumber = (n: number, lang: Language, decimals = 0): string =>
+  n.toLocaleString(locale(lang), {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+
 export const formatUsd = (n: number, lang: Language): string =>
-  `${n.toLocaleString(locale(lang), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} USD`;
+  `${formatNumber(n, lang, 2)} USD`;
 
 export const formatVnd = (n: number, lang: Language): string =>
-  `${n.toLocaleString(locale(lang), { maximumFractionDigits: 0 })} VND`;
+  `${formatNumber(n, lang)} VND`;
 
 const two = (n: number) => String(n).padStart(2, "0");
 

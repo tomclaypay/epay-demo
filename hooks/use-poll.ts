@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 /**
  * Gọi fn ngay, rồi cứ ms một lần khi active. Lần sau chỉ hẹn khi lần trước xong.
- * Ngừng khi tab bị ẩn, gọi ngay khi tab hiện lại. Trả về số lần lỗi liên tiếp.
+ * Ngừng khi tab bị ẩn, gọi ngay khi tab hiện lại. Riêng lần đầu luôn gọi: trang
+ * lệnh mở ra đúng lúc tab thanh toán vừa che nó. Trả về số lần lỗi liên tiếp.
  */
 export function usePoll(
   fn: () => Promise<void>,
@@ -18,12 +19,14 @@ export function usePoll(
   useEffect(() => {
     if (!active) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let started = false;
     let running = false;
     let stopped = false;
 
     const run = async () => {
       clearTimeout(timer);
-      if (running || stopped || document.hidden) return;
+      if (running || stopped || (started && document.hidden)) return;
+      started = true;
       running = true;
       try {
         await latest.current();

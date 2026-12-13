@@ -1,357 +1,303 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ArrowLeftIcon, CreditCardIcon, CoinsIcon } from "lucide-react";
-import { useLanguage } from "@/contexts/language-context";
-import { apiService } from "@/lib/api-service";
-import { epayAPI } from "@/lib/epay-api";
-import { TransactionSuccessModal } from "@/components/transaction-success-modal";
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { controlClass, Field, MethodPicker } from "@/components/order-form";
+import { Timeline } from "@/components/timeline";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useLanguage } from "@/contexts/language-context";
+import { notifyBalanceChanged } from "@/hooks/use-balance";
+import { usePoll } from "@/hooks/use-poll";
+import { ApiError, apiService, errorKey } from "@/lib/api-service";
+import { caretAfterFormat, formatNumber, formatUsd, parseVnd } from "@/lib/format";
+import {
+  CHAINS,
+  checkAmount,
+  limitsFor,
+  USD_VND_RATE,
+  vndToUsd,
+  type Chain,
+  type Method,
+} from "@/lib/orders";
 
 export default function DepositPage() {
-  const [selectedOption, setSelectedOption] = useState<string | null>(null);
-  const [selectedCrypto, setSelectedCrypto] = useState("TRON");
-  const [amount, setAmount] = useState("");
-  const [actualAmount, setActualAmount] = useState("");
-  const [img, setImg] = useState("");
-  const [walletAddress, setWalletAddress] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [successTransaction, setSuccessTransaction] = useState<any>(null);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [showWalletAddress, setShowWalletAddress] = useState(false);
-  const router = useRouter();
   const { t } = useLanguage();
+  const [method, setMethod] = useState<Method>("vietqr");
 
-  const depositOptions = [
-    {
-      id: "vietqr",
-      name: t("vietqrBank"),
-      icon: CreditCardIcon,
-      description: t("depositViaBankTransfer"),
-      processingTime: `${t("instant")} - 15 ${t("minutes")}`,
-      fee: t("free"),
-      limits: "10 - 11,000 USD",
-    },
-    {
-      id: "crypto",
-      name: t("crypto"),
-      icon: CoinsIcon,
-      description: t("depositViaCrypto"),
-      processingTime: `5 - 30 ${t("minutes")}`,
-      fee: t("free"),
-      limits: "10 - 200,000 USD",
-    },
-  ];
+  return (
+    <div className="max-w-xl">
+      <h1 className="mb-5 text-2xl leading-tight font-semibold tracking-tight">
+        {t("deposit")}
+      </h1>
+      <MethodPicker
+        value={method}
+        onChange={setMethod}
+        vietqrNote={t("depositVietqrTime")}
+        cryptoNote={t("depositCryptoTime")}
+      />
+      {/* Giữ form VietQR khi xem crypto để không mất số đã nhập. */}
+      <div hidden={method !== "vietqr"}>
+        <VietqrDeposit />
+      </div>
+      {method === "crypto" && <CryptoDeposit />}
+    </div>
+  );
+}
 
-  const cryptoOptions = [
-    { value: "BSC", label: "BNB Smart Chain (BEP20)" },
-    { value: "TRON", label: "Tron (TRC20)" },
-    { value: "ETHEREUM", label: "Ethereum (ERC20)" },
-  ];
+function VietqrDeposit() {
+  const { language, t } = useLanguage();
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  // caret: số chữ số đứng trước con trỏ, để đặt lại sau khi thêm dấu phân cách.
+  const [{ amount, caret }, setField] = useState({ amount: 0, caret: 0 });
+  const [submitting, setSubmitting] = useState(false);
+  const [failure, setFailure] = useState("");
 
-  const handleOptionSelect = (optionId: string) => {
-    setSelectedOption(optionId);
-  };
+  const text = amount ? formatNumber(amount, language) : "";
+  useLayoutEffect(() => {
+    if (document.activeElement !== input.current) return;
+    const position = caretAfterFormat(text, caret);
+    input.current?.setSelectionRange(position, position);
+  }, [text, caret, amount]);
 
-  const handleBack = () => {
-    setSelectedOption(null);
-    setAmount("");
-    setSelectedCrypto("TRON");
-    setShowSuccessModal(false);
-    setSuccessTransaction(null);
-    setShowWalletAddress(false);
-  };
+  const { min, max, unit } = limitsFor("deposit", "vietqr");
+  const invalid = amount ? checkAmount("deposit", "vietqr", amount) : null;
+  const describe = (code: string) =>
+    t(errorKey(code), {
+      min: formatNumber(min, language),
+      max: formatNumber(max, language),
+      unit,
+    });
 
-  const handleCloseSuccessModal = () => {
-    setShowSuccessModal(false);
-    setSuccessTransaction(null);
-    setShowWalletAddress(false);
-  };
-
-  const handleViewHistory = () => {
-    router.push("/transactions");
-  };
-
-  const onSubmit = async () => {
-    setIsLoading(true);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!amount || invalid || submitting) return;
+    setSubmitting(true);
+    setFailure("");
     try {
-      if (selectedOption === "vietqr") {
-        if (Number(amount) < 230000 || Number(amount) > 253000000) {
-          toast.warning(t("amountMustBeBetween"));
-          setIsLoading(false);
-          setAmount("");
-          return;
-        }
-        const response = await apiService.createDeposit({
-          method: selectedOption || "vietqr",
-          amount: Number(amount),
-        });
-        window.open(
-          process.env.NEXT_PUBLIC_PAYMENT_URL + response.hashId,
-          "_blank",
-          "noreferrer"
-        );
-        setSelectedOption(null);
-      } else {
-        const data = await epayAPI.getWalletAddress({
-          chainName: selectedCrypto,
-          customerId: "1",
-          mt5Id: "1",
-        });
-        setWalletAddress(data.address);
-        const res = await fetch("/api/qr", {
-          method: "POST",
-          body: JSON.stringify({ text: data.address, size: 300 }),
-          headers: { "Content-Type": "application/json" },
-        });
-        if (!res.ok) {
-          alert("Generate QR failed");
-          return;
-        }
-        const blob = await res.blob();
-        setImg(URL.createObjectURL(blob));
-        setSuccessTransaction({
-          method: selectedOption,
-          amount: Number(amount),
-          walletAddress: data.address,
-          chainName: selectedCrypto,
-          type: "deposit",
-        });
-        setShowWalletAddress(true);
-      }
-      setIsLoading(false);
-      setAmount("");
+      const order = await apiService.createDeposit({ method: "vietqr", amount });
+      // Trình duyệt có thể chặn tab này, trang lệnh có nút mở lại.
+      window.open(
+        `${process.env.NEXT_PUBLIC_PAYMENT_URL}${order.hashId}`,
+        "_blank",
+        "noreferrer"
+      );
+      router.push(`/transactions/${encodeURIComponent(order.transactionId)}`);
     } catch (error) {
-      console.error("Deposit failed:", error);
+      setFailure(error instanceof ApiError ? error.code : "server");
+      setSubmitting(false);
     }
   };
 
-  const renderDepositForm = () => {
-    const option = depositOptions.find((opt) => opt.id === selectedOption);
-    if (!option) return null;
-
-    return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-4 mb-6">
-          <Button variant="ghost" size="sm" onClick={handleBack}>
-            <ArrowLeftIcon className="h-4 w-4 mr-2" />
-            {t("backToOptions")}
-          </Button>
-          <div className="flex items-center gap-3">
-            <option.icon className="h-6 w-6 text-primary" />
-            <h2 className="text-xl font-semibold">{option.name}</h2>
-          </div>
+  return (
+    <form onSubmit={submit} noValidate>
+      <Field
+        id="amount"
+        label={t("amount")}
+        error={invalid ? describe(invalid) : undefined}
+        hint={
+          <>
+            <span>
+              <b>{t("receiveUsd", { usd: formatUsd(vndToUsd(amount), language) })}</b>
+            </span>
+            <span>
+              {t("rateFree", { rate: formatNumber(USD_VND_RATE, language) })}
+            </span>
+          </>
+        }
+      >
+        <div className="relative">
+          <input
+            ref={input}
+            id="amount"
+            inputMode="numeric"
+            autoComplete="off"
+            value={text}
+            onChange={({ target: { value, selectionStart } }) =>
+              setField({
+                amount: parseVnd(value),
+                caret: value
+                  .slice(0, selectionStart ?? value.length)
+                  .replace(/\D/g, "").length,
+              })
+            }
+            aria-invalid={Boolean(invalid)}
+            aria-describedby={invalid ? "amount-error" : undefined}
+            className={`${controlClass} h-16 pr-18 text-[1.75rem] font-semibold tracking-tight`}
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-lg text-muted-foreground"
+          >
+            VND
+          </span>
         </div>
+      </Field>
+      {failure && (
+        <p role="alert" className="mb-3 text-cancel">
+          {describe(failure)}
+        </p>
+      )}
+      <Button
+        type="submit"
+        disabled={!amount || Boolean(invalid) || submitting}
+        className="h-12 w-full text-base font-semibold"
+      >
+        {t(submitting ? "creating" : "createDeposit")}
+      </Button>
+    </form>
+  );
+}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("depositInfo")}</CardTitle>
-            <CardDescription>
-              {t("processingTime")}: {option.processingTime} • {t("fee")}:{" "}
-              {option.fee} • {t("limits")}: {option.limits}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {selectedOption === "crypto" && (
-              <div className="space-y-2">
-                <Label htmlFor="crypto-select">{t("network")}</Label>
-                <Select
-                  value={selectedCrypto}
-                  onValueChange={setSelectedCrypto}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={t("selectNetwork")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {cryptoOptions.map((crypto) => (
-                      <SelectItem key={crypto.value} value={crypto.value}>
-                        {crypto.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            {selectedOption === "vietqr" && (
-              <div className="space-y-2">
-                <Label htmlFor="amount">
-                  {t("amount")} VND <span className="text-rose-500">(*)</span>
-                </Label>
-                <Input
-                  id="amount"
-                  type="number"
-                  placeholder={t("enterVNDAmount")}
-                  value={amount}
-                  onChange={(e) => {
-                    setAmount(e.target.value);
-                    const actualAmount = Number(e.target.value) / 23000;
-                    setActualAmount(actualAmount.toFixed(2));
-                  }}
-                />
-              </div>
-            )}
+function CryptoDeposit() {
+  const { t } = useLanguage();
+  const router = useRouter();
+  const [chain, setChain] = useState<Chain>("TRON");
+  const [wallet, setWallet] = useState<{
+    chain: Chain;
+    address: string;
+    qr: string;
+    readyAt: string;
+  } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-            {selectedOption === "vietqr" && (
-              <div className="space-y-2">
-                <Label htmlFor="actualAmount">{t("usdAmount")} </Label>
-                <Input
-                  id="actualAmount"
-                  type="number"
-                  value={actualAmount}
-                  disabled
-                />
-              </div>
-            )}
+  useEffect(() => {
+    let stale = false;
+    setFailed(false);
+    apiService
+      .getWalletAddress(chain)
+      .then((next) => {
+        if (!stale)
+          setWallet({ chain, ...next, readyAt: new Date().toISOString() });
+      })
+      .catch(() => {
+        if (!stale) setFailed(true);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [chain, attempt]);
 
-            {/* {selectedOption === "vietqr" && (
-              <div className="space-y-2">
-                <Label htmlFor="bank">{t("bankName")}</Label>
-                <Select>
-                  <SelectTrigger>
-                    <SelectValue placeholder={t("selectBank")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="vietcombank">Vietcombank</SelectItem>
-                    <SelectItem value="techcombank">Techcombank</SelectItem>
-                    <SelectItem value="bidv">BIDV</SelectItem>
-                    <SelectItem value="mbbank">MB Bank</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )} */}
+  // Lệnh nạp crypto chỉ xuất hiện khi callback về. Lần đầu ghi nhớ lệnh mới
+  // nhất đang có, sau đó thấy lệnh khác nghĩa là tiền vừa về.
+  const known = useRef<string | null | undefined>(undefined);
+  usePoll(async () => {
+    const { transactions } = await apiService.getTransactions({
+      page: 1,
+      limit: 1,
+      type: "deposit",
+      method: "crypto",
+    });
+    const newest = transactions[0]?.transactionId ?? null;
+    if (known.current === undefined) known.current = newest;
+    else if (newest && newest !== known.current) {
+      known.current = newest;
+      notifyBalanceChanged();
+      router.push(`/transactions/${encodeURIComponent(newest)}`);
+    }
+  }, true);
 
-            <Button
-              disabled={isLoading}
-              className="w-full"
-              size="lg"
-              onClick={onSubmit}
-            >
-              {isLoading && (
-                <div className="animate-spin rounded-full h-2 w-2 border-b-2"></div>
-              )}
-              {t("submit")}
-            </Button>
-          </CardContent>
-        </Card>
-        {selectedOption === "crypto" && showWalletAddress && (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("depositWalletAddress")}</CardTitle>
-              <CardDescription>
-                {t("depositWalletAddressDescription")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button size="lg" onClick={() => setShowSuccessModal(true)}>
-                {t("moneyTransferred")}
-              </Button>
-              {img && (
-                <div className="flex flex-col items-center justify-center">
-                  <img src={img} alt="qr" width={300} height={300} />
-                  <p className="text-center">
-                    {t("walletAddress")}: {walletAddress}
-                  </p>
-                  <a href={img} download="qr.png">
-                    Tải ảnh QR
-                  </a>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    );
+  // Gửi nhầm mạng là mất tiền: chỉ hiện địa chỉ của đúng mạng đang chọn.
+  const current = wallet?.chain === chain ? wallet : null;
+  const chainLabel = CHAINS.find((c) => c.value === chain)!.label;
+
+  const copy = async (address: string) => {
+    try {
+      await navigator.clipboard.writeText(address);
+      toast.success(t("addressCopied"));
+    } catch {
+      toast.error(t("copyFailed"));
+    }
   };
 
   return (
-    <div>
-      <div>
-        <section>
-          {!selectedOption ? (
-            <div className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-bold mb-2">{t("depositTitle")}</h1>
-                <p className="text-muted-foreground">
-                  {t("selectPaymentMethod")}
-                </p>
-              </div>
+    <>
+      <Field id="chain" label={t("network")}>
+        <select
+          id="chain"
+          value={chain}
+          onChange={(event) => setChain(event.target.value as Chain)}
+          className={controlClass}
+        >
+          {CHAINS.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Field>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {depositOptions.map((option) => (
-                  <Card
-                    key={option.id}
-                    className="cursor-pointer hover:shadow-md transition-shadow border-2 hover:border-primary/50"
-                    onClick={() => handleOptionSelect(option.id)}
-                  >
-                    <CardHeader>
-                      <div className="flex items-center gap-3">
-                        <option.icon className="h-8 w-8 text-primary" />
-                        <div>
-                          <CardTitle className="text-lg">
-                            {option.name}
-                          </CardTitle>
-                          <CardDescription>
-                            {option.description}
-                          </CardDescription>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-2 text-sm">
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">
-                            {t("processingTime")}:
-                          </span>
-                          <span>{option.processingTime}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">
-                            {t("fee")}:
-                          </span>
-                          <span className="text-green-600">{option.fee}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">
-                            {t("limits")}:
-                          </span>
-                          <span>{option.limits}</span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+      {current ? (
+        <>
+          <div className="mb-4.5 grid justify-items-center gap-5.5 text-center sm:grid-cols-[172px_1fr] sm:items-center sm:justify-items-start sm:text-left">
+            <img
+              src={current.qr}
+              alt={t("qrAlt")}
+              width={172}
+              height={172}
+              className="rounded-[0.625rem] border p-2"
+            />
+            <div className="min-w-0">
+              <p className="mb-1.5 font-medium">{t("walletAddress")}</p>
+              <p className="mb-3 text-base font-medium wrap-anywhere">
+                {current.address}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11"
+                  onClick={() => copy(current.address)}
+                >
+                  {t("copyAddress")}
+                </Button>
+                <Button asChild variant="outline" className="h-11">
+                  <a href={current.qr} download={`epay-${chain}.png`}>
+                    {t("downloadQr")}
+                  </a>
+                </Button>
               </div>
             </div>
-          ) : (
-            renderDepositForm()
-          )}
-        </section>
-      </div>
-      <TransactionSuccessModal
-        isOpen={showSuccessModal}
-        onClose={handleCloseSuccessModal}
-        transaction={successTransaction}
-        onViewHistory={handleViewHistory}
-        onBack={handleBack}
-      />
-    </div>
+          </div>
+          <p className="mb-6.5 rounded-lg bg-waiting-bg px-4 py-3 text-waiting">
+            {t("networkWarning", { chain: chainLabel })}
+          </p>
+          <Timeline
+            steps={[
+              { label: "stepAddressReady", state: "done", time: current.readyAt },
+              { label: "stepWaitCoin", state: "now", note: "noteAutoUpdate" },
+              { label: "stepCallback", state: "todo" },
+              { label: "stepCredit", state: "todo" },
+            ]}
+          />
+        </>
+      ) : failed ? (
+        <div role="alert">
+          <p className="mb-4">{t("addressFailed")}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            {t("retry")}
+          </Button>
+        </div>
+      ) : (
+        <div role="status">
+          <span className="sr-only">{t("addressLoading")}</span>
+          <Skeleton className="mx-auto size-43 sm:mx-0" />
+        </div>
+      )}
+    </>
   );
 }
