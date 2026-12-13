@@ -1,26 +1,53 @@
-class EpayAPI {
-  private baseUrl = process.env.NEXT_PUBLIC_EPAY_API_URL;
+/** ePay không trả lời, từ chối, hoặc trả dữ liệu thiếu. */
+export class GatewayError extends Error {}
 
-  // Deposit APIs
-  async createDeposit(data: { mt5Id: string; amount: number; ref: string }) {
-    const response = await fetch(`${this.baseUrl}/deposits`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-KEY": process.env.NEXT_PUBLIC_EPAY_API_KEY || "",
-      },
-      body: JSON.stringify({
-        ...data,
-        callback: process.env.NEXT_PUBLIC_CALLBACK_URL, // Replace with your callback URL
-      }),
-    });
-    console.log("response", response);
-    if (!response.ok) throw new Error("Failed to create deposit");
-    return response.json();
+class EpayAPI {
+  /** required: các trường phải có. ePay có thể trả 201 kèm nội dung lỗi. */
+  private async request<T>(
+    path: string,
+    required: (keyof T)[],
+    body?: object
+  ): Promise<T> {
+    let data: T;
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_EPAY_API_URL}${path}`,
+        {
+          method: body ? "POST" : "GET",
+          headers: {
+            "Content-Type": "application/json",
+            // Tên cũ giữ lại để bản đang chạy không gãy khi chưa đổi biến.
+            "X-API-KEY":
+              process.env.EPAY_API_KEY ||
+              process.env.NEXT_PUBLIC_EPAY_API_KEY ||
+              "",
+          },
+          body: body && JSON.stringify(body),
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000),
+        }
+      );
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      data = await response.json();
+    } catch (cause) {
+      throw new GatewayError(`ePay ${path} failed`, { cause });
+    }
+    if (required.some((key) => !data?.[key]))
+      throw new GatewayError(`ePay ${path} rejected the request`, {
+        cause: data,
+      });
+    return data;
   }
 
-  // Withdraw APIs
-  async createWithdraw(data: {
+  createDeposit(data: { mt5Id: string; amount: number; ref: string }) {
+    return this.request<{ code: string; hashId: string }>(
+      "/deposits",
+      ["code", "hashId"],
+      { ...data, callback: process.env.NEXT_PUBLIC_CALLBACK_URL }
+    );
+  }
+
+  createWithdraw(data: {
     bankNameDest: string;
     bankAccountNumberDest: string;
     bankAccountNameDest: string;
@@ -28,43 +55,13 @@ class EpayAPI {
     ref: string;
     mt5Id: string;
   }) {
-    const response = await fetch(`${this.baseUrl}/withdrawals`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-KEY": process.env.NEXT_PUBLIC_EPAY_API_KEY || "",
-      },
-      body: JSON.stringify({
-        ...data,
-        callback: process.env.NEXT_PUBLIC_CALLBACK_URL, // Replace with your callback URL
-      }),
+    return this.request<{ code: string }>("/withdrawals", ["code"], {
+      ...data,
+      callback: process.env.NEXT_PUBLIC_CALLBACK_URL,
     });
-    if (!response.ok) throw new Error("Failed to create withdraw");
-    return response.json();
   }
 
-  //Get wallet address
-  async getWalletAddress(data: {
-    chainName: string;
-    customerId: string;
-    mt5Id: string;
-  }) {
-    const response = await fetch(`${this.baseUrl}/wallets`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-KEY": process.env.NEXT_PUBLIC_EPAY_API_KEY || "",
-      },
-      body: JSON.stringify({
-        ...data,
-        callback: process.env.NEXT_PUBLIC_CALLBACK_URL, // Replace with your callback URL
-      }),
-    });
-    if (!response.ok) throw new Error("Failed to fetch wallet address");
-    return response.json();
-  }
-  // Withdrawal crypto
-  async createWithdrawalCrypto(data: {
+  createWithdrawalCrypto(data: {
     customerId: string;
     chainName: string;
     mt5Id: string;
@@ -72,46 +69,28 @@ class EpayAPI {
     usdAmount: number;
     toAddress: string;
   }) {
-    const response = await fetch(`${this.baseUrl}/withdrawals/crypto`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-KEY": process.env.NEXT_PUBLIC_EPAY_API_KEY || "",
-      },
-      body: JSON.stringify({
-        ...data,
-        callback: process.env.NEXT_PUBLIC_CALLBACK_URL, // Replace with your callback URL
-      }),
+    return this.request<{ code: string }>("/withdrawals/crypto", ["code"], {
+      ...data,
+      callback: process.env.NEXT_PUBLIC_CALLBACK_URL,
     });
-    if (!response.ok) throw new Error("Failed to create withdraw");
-    return response.json();
   }
 
-  //Get bank withdrawal
-  async getBankWithdrawal() {
-    const response = await fetch(`${this.baseUrl}/bank-withdrawals`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-KEY": process.env.NEXT_PUBLIC_EPAY_API_KEY || "",
-      },
+  getWalletAddress(data: {
+    chainName: string;
+    customerId: string;
+    mt5Id: string;
+  }) {
+    return this.request<{ address: string }>("/wallets", ["address"], {
+      ...data,
+      callback: process.env.NEXT_PUBLIC_CALLBACK_URL,
     });
-    if (!response.ok) throw new Error("Failed to fetch bank withdrawal");
-    return response.json();
   }
 
-  async getWithdrawalBanks() {
-    const response = await fetch(`${this.baseUrl}/withdrawal-banks`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-KEY": process.env.NEXT_PUBLIC_EPAY_API_KEY || "",
-      },
-    });
-    if (!response.ok) throw new Error("Failed to fetch bank withdrawal");
-    return response.json();
+  getWithdrawalBanks() {
+    return this.request<{ withdrawalBanks: string[] }>("/withdrawal-banks", [
+      "withdrawalBanks",
+    ]);
   }
 }
 
-export { EpayAPI };
 export const epayAPI = new EpayAPI();

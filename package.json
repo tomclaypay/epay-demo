@@ -4,10 +4,13 @@
   "private": true,
   "scripts": {
     "build": "next build",
+    "build:fake": "node tests/dev-fake.mjs build",
     "dev": "next dev",
+    "dev:fake": "node tests/dev-fake.mjs dev",
     "lint": "next lint",
     "start": "next start",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/**/*.test.ts\""
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/**/*.test.ts\"",
+    "test:flow": "node --test tests/flow.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

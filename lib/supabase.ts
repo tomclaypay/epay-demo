@@ -32,6 +32,7 @@ export async function saveTransactions(
     .upload(filePath, JSON.stringify(data), {
       upsert: true,
       contentType: "application/json",
+      cacheControl: "0", // mặc định là một giờ, sẽ đọc phải trạng thái cũ
     });
   if (error) throw error;
 }
