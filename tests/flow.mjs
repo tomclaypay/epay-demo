@@ -89,3 +89,17 @@ for (const m of ["reject", "html", "hang"]) test(`ePay ${m}: không lưu lệnh,
     assert.deepEqual([s.available, s.transactions.length], [1250, 0]);
   }
 });
+
+const callback = (b) => api("/api/callback", { orderId: "x", orderType: "DEPOSIT", orderStatus: "SUCCEED", secretKey: "fake-secret", ...b });
+
+test("callback thật qua HTTP, gửi hai lần chỉ cộng một lần", async () => {
+  await reset();
+  const { body: o } = await api("/api/deposit", { method: "vietqr", amount: 2300000 });
+  for (let i = 0; i < 2; i++) assert.equal((await callback({ orderCode: o.ref, orderAmount: 2300000 })).status, 200);
+  assert.equal((await state()).available, 1350);
+});
+test("sai hoặc thiếu khóa bí mật: 400, không đổi gì", async () => {
+  await reset();
+  for (const secretKey of ["sai", undefined]) assert.equal((await callback({ orderCode: "EP9", isCrypto: true, usdAmount: 5, secretKey })).status, 400);
+  assert.equal((await state()).available, 1250);
+});
