@@ -39,3 +39,53 @@ test("ePay trả HTML thì báo lỗi cổng", async () => {
   assert.equal(r.status, 502);
   assert.equal(r.body.code, "gateway");
 });
+
+const bank = { method: "vietqr", amount: 50, bankNameDest: "Vietcombank", bankAccountNumberDest: "0071000123456", bankAccountNameDest: "NGUYEN VAN A" };
+const evm = "0x" + "ab".repeat(20);
+
+test("nạp VietQR giữ số VND gốc", async () => {
+  await reset();
+  const { status, body } = await api("/api/deposit", { method: "vietqr", amount: 500000 });
+  assert.equal(status, 200);
+  assert.equal(body.amountVnd, 500000);
+  assert.equal(body.amount, 21.74);
+  assert.equal(body.status, "pending");
+  assert.match(body.ref, /^EP/);
+  assert.equal((await state()).transactions.length, 1);
+});
+test("rút ngân hàng trừ số dư, chỉ lưu bốn số cuối", async () => {
+  await reset();
+  const { body } = await api("/api/withdraw", bank);
+  assert.deepEqual(body.destination, { bank: "Vietcombank", last4: "3456" });
+  assert.equal(body.amountVnd, 1150000);
+  const s = await state();
+  assert.equal(s.available, 1200);
+  assert.doesNotMatch(JSON.stringify(s.transactions), /0071000123456|NGUYEN VAN A/);
+});
+for (const [name, path, body, code] of [
+  ["nạp số âm", "/api/deposit", { method: "vietqr", amount: -500000 }, "outOfRange"],
+  ["nạp chuỗi", "/api/deposit", { method: "vietqr", amount: "500000" }, "notNumber"],
+  ["nạp crypto qua route này", "/api/deposit", { method: "crypto", amount: 500000 }, "missingFields"],
+  ["rút số âm", "/api/withdraw", { ...bank, amount: -50 }, "outOfRange"],
+  ["rút quá số dư", "/api/withdraw", { ...bank, amount: 1300 }, "insufficient"],
+  ["rút thiếu ngân hàng", "/api/withdraw", { ...bank, bankNameDest: " " }, "missingFields"],
+  ["rút crypto số lẻ", "/api/withdraw", { method: "crypto", amount: 20.5, chainName: "BSC", walletAddress: evm }, "notWhole"],
+  ["rút crypto sai mạng", "/api/withdraw", { method: "crypto", amount: 20, chainName: "TRON", walletAddress: evm }, "badAddress"],
+]) test(`${name} bị chặn, không gọi ePay`, async () => {
+  await reset();
+  const r = await api(path, body);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.code, code);
+  const s = await state();
+  assert.deepEqual([s.available, s.transactions.length, s.epayCalls.length], [1250, 0, 0]);
+});
+for (const m of ["reject", "html", "hang"]) test(`ePay ${m}: không lưu lệnh, không trừ tiền`, async () => {
+  for (const [path, body] of [["/api/deposit", { method: "vietqr", amount: 500000 }], ["/api/withdraw", bank]]) {
+    await reset(); await mode(m);
+    const r = await api(path, body);
+    assert.equal(r.status, 502);
+    assert.equal(r.body.code, "gateway");
+    const s = await state();
+    assert.deepEqual([s.available, s.transactions.length], [1250, 0]);
+  }
+});

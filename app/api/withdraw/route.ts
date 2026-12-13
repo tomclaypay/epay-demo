@@ -1,99 +1,101 @@
 import { NextResponse } from "next/server";
-import { loadTransactions, saveTransactions } from "@/lib/supabase";
+import { errorResponse, exceptionResponse } from "@/lib/api-error";
 import { epayAPI } from "@/lib/epay-api";
+import {
+  addressMatchesChain,
+  CHAINS,
+  checkAmount,
+  round2,
+  usdToVnd,
+  type AccountData,
+  type Order,
+} from "@/lib/orders";
+import { loadTransactions, saveTransactions } from "@/lib/supabase";
 
+export const dynamic = "force-dynamic";
+
+const text = (value: unknown) =>
+  typeof value === "string" ? value.trim() : "";
+
+// Số tiền tính bằng USD.
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const {
-      method,
-      amount,
-      bankNameDest,
-      bankAccountNumberDest,
-      bankAccountNameDest,
-      walletAddress,
-      chainName,
-    } = body;
+    const { method } = body;
+    const bank = {
+      bankNameDest: text(body.bankNameDest),
+      bankAccountNumberDest: text(body.bankAccountNumberDest),
+      bankAccountNameDest: text(body.bankAccountNameDest),
+    };
+    const chain = CHAINS.find((c) => c.value === body.chainName)?.value;
+    const address = text(body.walletAddress);
 
-    // Validate required fields
-    if (!method || !amount) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 }
-      );
-    }
-    const accountData = await loadTransactions("epay", "account.json");
-
-    let actualAmount = amount;
     if (method === "vietqr") {
-      actualAmount = amount * 23000;
+      if (Object.values(bank).includes("")) return errorResponse("missingFields");
+    } else if (method !== "crypto" || !chain || !address) {
+      return errorResponse("missingFields");
     }
 
-    if (accountData.balances[0].available < Number.parseFloat(amount)) {
-      return NextResponse.json(
-        { error: "Insufficient balance" },
-        { status: 400 }
-      );
-    }
-
-    // Calculate fees
-    let fee = 0;
-    const transactionId = `WTH_${Date.now()}`;
-    const withdrawData = {
-      transactionId,
+    const before: AccountData = await loadTransactions("epay", "account.json");
+    const invalid = checkAmount(
+      "withdraw",
       method,
-      currency: "USD",
-      amount: Number.parseFloat(amount),
-      fee,
-      status: "pending",
+      body.amount,
+      before.balances[0].available
+    );
+    if (invalid) return errorResponse(invalid);
+    if (method === "crypto" && !addressMatchesChain(chain!, address))
+      return errorResponse("badAddress");
+
+    const order: Order = {
+      transactionId: `WTH_${Date.now()}`,
+      method,
       type: "withdraw",
+      amount: round2(body.amount),
+      status: "pending",
       createdAt: new Date().toISOString(),
-      estimatedCompletion: new Date(
-        Date.now() + 2 * 60 * 60 * 1000
-      ).toISOString(), // 2 hours
       ref: "",
     };
 
     if (method === "vietqr") {
-      const data = await epayAPI.createWithdraw({
-        amount: Number.parseFloat(actualAmount),
-        bankNameDest,
-        bankAccountNumberDest,
-        bankAccountNameDest,
-        ref: transactionId,
+      order.amountVnd = usdToVnd(order.amount);
+      // Lịch sử mở cho mọi người xem nên chỉ giữ bốn số cuối.
+      order.destination = {
+        bank: bank.bankNameDest,
+        last4: bank.bankAccountNumberDest.slice(-4),
+      };
+      const { code } = await epayAPI.createWithdraw({
+        ...bank,
+        amount: order.amountVnd,
+        ref: order.transactionId,
         mt5Id: "123456",
       });
-      withdrawData.ref = data.code;
+      order.ref = code;
     } else {
-      const data = await epayAPI.createWithdrawalCrypto({
-        chainName: chainName,
+      order.destination = { chain: chain!, address };
+      const { code } = await epayAPI.createWithdrawalCrypto({
+        chainName: chain!,
         customerId: "1",
         mt5Id: "1",
-        usdAmount: amount,
-        toAddress: walletAddress,
-        ref: transactionId,
+        usdAmount: order.amount,
+        toAddress: address,
+        ref: order.transactionId,
       });
-      withdrawData.ref = data.code;
+      order.ref = code;
     }
-    accountData.balances[0].available -= Number.parseFloat(
-      withdrawData.amount.toFixed(2)
-    );
 
-    await saveTransactions(accountData, "epay", "account.json");
+    // Đọc lại sau khi gọi ePay để không ghi đè callback về trong lúc chờ.
+    const account: AccountData = await loadTransactions("epay", "account.json");
+    const balance = account.balances[0];
+    balance.available = round2(balance.available - order.amount);
+    await saveTransactions(account, "epay", "account.json");
 
-    const transactionsData = await loadTransactions(
-      "epay",
-      "transactions.json"
-    );
+    const data = await loadTransactions("epay", "transactions.json");
+    data.transactions.unshift(order);
+    await saveTransactions(data, "epay", "transactions.json");
 
-    transactionsData.transactions.unshift(withdrawData);
-    await saveTransactions(transactionsData, "epay", "transactions.json");
-    return NextResponse.json(withdrawData);
+    return NextResponse.json(order);
   } catch (error) {
-    console.error("Error processing withdrawal:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return exceptionResponse(error);
   }
 }
