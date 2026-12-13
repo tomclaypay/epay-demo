@@ -200,3 +200,11 @@ Cách chia file và component, cách báo cho đầu trang tải lại số dư,
 ## 11. Chờ chủ dự án trả lời
 
 Trang chạy với tiền thật hay môi trường thử? Nếu là môi trường thử, thêm dòng "Môi trường thử, không dùng tiền thật" ở khung trang. Nếu là tiền thật, cần cảnh báo trước khi tạo lệnh và chặn việc rút tiền tự do trước khi đưa bản mới lên.
+
+## Những chỗ làm khác bản thiết kế
+
+- **Rút tiền gặp lỗi không rõ kết quả** (ePay không trả lời, mất mạng, lỗi máy chủ): trang báo lệnh có thể đã được nhận và mời kiểm tra bên ePay trước khi tạo lại, thay vì báo "ePay chưa nhận lệnh, thử lại". Thử lại ngay có thể rút hai lần.
+- **Trang lệnh tải lần đầu cả khi tab bị ẩn.** Tab thanh toán luôn mở đè lên trang lệnh, nên nếu chờ tab hiện lại mới tải thì người dùng quay về chỉ thấy khung trống. Các lần hỏi sau vẫn ngừng khi tab ẩn.
+- **Đang đối soát** thì khung số tiền chỉ hiện số VND thực nhận, không hiện số USD, vì số USD chưa chốt.
+- **Bảng lịch sử năm cột** bắt đầu từ 1024px. Từ 768 đến 1023px dùng kiểu hàng như điện thoại vì thanh bên trái đã chiếm chỗ.
+- **Lịch sử trống** dùng nút "Tạo lệnh nạp", không phải "Tạo lệnh nạp khác".

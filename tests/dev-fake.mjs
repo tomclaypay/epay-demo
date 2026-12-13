@@ -1,4 +1,4 @@
-// Chạy app với ePay và Supabase giả lập cục bộ: node tests/dev-fake.mjs dev|build
+// Chạy app với ePay và Supabase giả lập cục bộ: node tests/dev-fake.mjs dev|build|start
 // Biến đặt ở đây thắng .env.local nên không bao giờ chạm dịch vụ thật.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -76,7 +76,8 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(4010, "127.0.0.1", () => {
-  const command = process.argv[2] === "build" ? ["build"] : ["dev", "-p", "3100"];
+  const action = process.argv[2];
+  const command = action === "build" ? ["build"] : [action, "-p", "3100"];
   const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", ...command], {
     stdio: "inherit",
     env: {
