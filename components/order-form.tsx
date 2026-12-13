@@ -2,12 +2,26 @@
 
 import type { ReactNode } from "react";
 import { useLanguage } from "@/contexts/language-context";
-import type { Method } from "@/lib/orders";
+import { errorKey } from "@/lib/api-service";
+import { formatNumber } from "@/lib/format";
+import { limitsFor, type Method, type OrderType } from "@/lib/orders";
 import { cn } from "@/lib/utils";
 
 /** Ô nhập và danh sách gốc của trình duyệt. Chữ 16px để iOS không tự phóng to. */
 export const controlClass =
   "h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3.5 text-base outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/25 aria-invalid:border-cancel aria-invalid:focus-visible:ring-cancel/25";
+
+/** Đổi mã lỗi thành câu, điền sẵn hạn mức của loại lệnh. */
+export function useErrorText(type: OrderType, method: Method) {
+  const { language, t } = useLanguage();
+  const { min, max, unit } = limitsFor(type, method);
+  return (code: string) =>
+    t(errorKey(code), {
+      min: formatNumber(min, language),
+      max: formatNumber(max, language),
+      unit,
+    });
+}
 
 export function MethodPicker({
   value,

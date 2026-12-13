@@ -56,7 +56,7 @@ export const translations = {
     // Forms
     selectNetwork: "Chọn mạng lưới",
     amount: "Số tiền",
-    bankAccount: "Số tài khoản ngân hàng",
+    bankAccount: "Số tài khoản",
     bankName: "Tên ngân hàng",
     accountHolder: "Tên chủ tài khoản",
     walletAddress: "Địa chỉ ví",
@@ -198,6 +198,17 @@ export const translations = {
     stepWaitCoin: "Chờ khách gửi coin",
     addressLoading: "Đang lấy địa chỉ ví",
     addressFailed: "Không lấy được địa chỉ ví",
+
+    // Withdraw form
+    withdrawVietqrTime: "1 đến 3 ngày làm việc",
+    withdrawCryptoTime: "10 đến 60 phút",
+    customerReceives: "Khách nhận {vnd}",
+    withdrawRange: "Từ {min} đến {max} USD, miễn phí",
+    createWithdraw: "Tạo lệnh rút",
+    banksFailed: "Không tải được danh sách ngân hàng",
+
+    // Withdraw outcome unknown
+    errWithdrawUnsure: "Chưa có xác nhận từ ePay. Lệnh có thể đã được nhận, hãy kiểm tra bên ePay trước khi tạo lại.",
   },
   en: {
     // Header
@@ -256,7 +267,7 @@ export const translations = {
     // Forms
     selectNetwork: "Select network",
     amount: "Amount",
-    bankAccount: "Bank account number",
+    bankAccount: "Account number",
     bankName: "Bank name",
     accountHolder: "Account holder name",
     walletAddress: "Wallet address",
@@ -398,6 +409,17 @@ export const translations = {
     stepWaitCoin: "Waiting for the customer's coins",
     addressLoading: "Getting the wallet address",
     addressFailed: "Could not get the wallet address",
+
+    // Withdraw form
+    withdrawVietqrTime: "1 to 3 business days",
+    withdrawCryptoTime: "10 to 60 minutes",
+    customerReceives: "Customer receives {vnd}",
+    withdrawRange: "{min} to {max} USD, no fee",
+    createWithdraw: "Create withdrawal",
+    banksFailed: "Could not load the bank list",
+
+    // Withdraw outcome unknown
+    errWithdrawUnsure: "No confirmation from ePay. The order may have gone through, so check with ePay before creating it again.",
   },
 };
 

@@ -9,19 +9,23 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { controlClass, Field, MethodPicker } from "@/components/order-form";
+import {
+  controlClass,
+  Field,
+  MethodPicker,
+  useErrorText,
+} from "@/components/order-form";
 import { Timeline } from "@/components/timeline";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/contexts/language-context";
 import { notifyBalanceChanged } from "@/hooks/use-balance";
 import { usePoll } from "@/hooks/use-poll";
-import { ApiError, apiService, errorKey } from "@/lib/api-service";
+import { ApiError, apiService } from "@/lib/api-service";
 import { caretAfterFormat, formatNumber, formatUsd, parseVnd } from "@/lib/format";
 import {
   CHAINS,
   checkAmount,
-  limitsFor,
   USD_VND_RATE,
   vndToUsd,
   type Chain,
@@ -68,14 +72,8 @@ function VietqrDeposit() {
     input.current?.setSelectionRange(position, position);
   }, [text, caret, amount]);
 
-  const { min, max, unit } = limitsFor("deposit", "vietqr");
+  const describe = useErrorText("deposit", "vietqr");
   const invalid = amount ? checkAmount("deposit", "vietqr", amount) : null;
-  const describe = (code: string) =>
-    t(errorKey(code), {
-      min: formatNumber(min, language),
-      max: formatNumber(max, language),
-      unit,
-    });
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

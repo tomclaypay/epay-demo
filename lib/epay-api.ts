@@ -1,3 +1,5 @@
+import "server-only";
+
 /** ePay không trả lời, từ chối, hoặc trả dữ liệu thiếu. */
 export class GatewayError extends Error {}
 
