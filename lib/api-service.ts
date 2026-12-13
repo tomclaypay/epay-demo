@@ -1,13 +1,10 @@
-export interface Account {
-  id: string;
-  email: string;
-  name: string;
-  balances: {
-    [currency: string]: number;
-  };
-  verified: boolean;
-  createdAt: string;
-}
+import type {
+  AccountData,
+  Chain,
+  Method,
+  Order,
+  OrderType,
+} from "./orders.ts";
 
 export interface PaymentMethod {
   id: string;
@@ -24,19 +21,6 @@ export interface PaymentMethod {
   available: boolean;
 }
 
-export interface Transaction {
-  id: string;
-  type: "deposit" | "withdraw";
-  method: string;
-  currency: string;
-  amount: number;
-  fee: number;
-  status: "pending" | "completed" | "failed" | "cancelled";
-  createdAt: string;
-  updatedAt: string;
-  details?: any;
-}
-
 export interface ExchangeRate {
   from: string;
   to: string;
@@ -44,100 +28,97 @@ export interface ExchangeRate {
   lastUpdated: string;
 }
 
-class ApiService {
-  private baseUrl = "/api";
+export interface TransactionPage {
+  transactions: Order[];
+  pagination: {
+    total: number;
+    totalPages: number;
+    limit: number;
+    offset: number;
+  };
+  stats: {
+    totalDeposits: number;
+    totalWithdrawals: number;
+    netBalance: number;
+  };
+}
 
-  // Account APIs
-  async getAccount(): Promise<Account> {
-    const response = await fetch(`${this.baseUrl}/account`);
-    if (!response.ok) throw new Error("Failed to fetch account");
-    return response.json();
+/** code là mã lỗi từ server, hoặc "network" khi không tới được server. */
+export class ApiError extends Error {
+  name = "ApiError";
+  code: string;
+  constructor(code: string) {
+    super(code);
+    this.code = code;
   }
+}
 
-  // Payment Methods APIs
-  async getPaymentMethods(): Promise<PaymentMethod[]> {
-    const response = await fetch(`${this.baseUrl}/payment-methods`);
-    if (!response.ok) throw new Error("Failed to fetch payment methods");
-    return response.json();
-  }
-
-  // Deposit APIs
-  async createDeposit(data: {
-    amount: number;
-    method: string;
-    walletAddress?: string;
-  }) {
-    const response = await fetch(`${this.baseUrl}/deposit`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
+async function request<T>(path: string, body?: object): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+      cache: "no-store",
     });
-    if (!response.ok) throw new Error("Failed to create deposit");
-    return response.json();
+  } catch {
+    throw new ApiError("network");
   }
+  const data = await response.json().catch(() => null);
+  if (!response.ok || data === null)
+    throw new ApiError((!response.ok && data?.code) || "server");
+  return data;
+}
 
-  // Withdraw APIs
-  async createWithdraw(data: {
-    method: string;
+export const apiService = {
+  getAccount: () => request<AccountData>("/account"),
+
+  getPaymentMethods: () => request<PaymentMethod[]>("/payment-methods"),
+
+  /** amount tính bằng VND. */
+  createDeposit: (data: { method: "vietqr"; amount: number }) =>
+    request<Order>("/deposit", data),
+
+  /** amount tính bằng USD. */
+  createWithdraw: (data: {
+    method: Method;
     amount: number;
     bankNameDest?: string;
     bankAccountNumberDest?: string;
     bankAccountNameDest?: string;
     walletAddress?: string;
-    chainName?: string;
-  }) {
-    const response = await fetch(`${this.baseUrl}/withdraw`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
-    console.log("response", response);
-    if (!response.ok) throw new Error("Failed to create withdraw");
-    return response.json();
-  }
+    chainName?: Chain;
+  }) => request<Order>("/withdraw", data),
 
-  // Transaction APIs
-  async getTransactions(params?: {
-    page?: number;
-    limit?: number;
-    type?: "deposit" | "withdraw";
+  getWalletAddress: (chainName: Chain) =>
+    request<{ address: string; qr: string }>("/wallet-address", { chainName }),
+
+  getWithdrawalBanks: async () =>
+    (await request<{ banks: string[] }>("/withdrawal-banks")).banks,
+
+  getOrder: (transactionId: string) =>
+    request<Order>(`/transactions/${encodeURIComponent(transactionId)}`),
+
+  getTransactions: (params: {
+    page: number;
+    limit: number;
+    type?: OrderType;
+    method?: Method;
     search?: string;
-    status?: string;
-  }) {
-    const searchParams = new URLSearchParams();
-    if (params?.page)
-      searchParams.append("offset", (params.page - 1).toString());
-    if (params?.limit) searchParams.append("limit", params.limit.toString());
-    if (params?.type) searchParams.append("type", params.type);
-    if (params?.status) searchParams.append("status", params.status);
-    if (params?.search) searchParams.append("search", params.search);
+  }) => {
+    const query = new URLSearchParams({
+      offset: String((params.page - 1) * params.limit),
+      limit: String(params.limit),
+    });
+    if (params.type) query.set("type", params.type);
+    if (params.method) query.set("method", params.method);
+    if (params.search) query.set("search", params.search);
+    return request<TransactionPage>(`/transactions?${query}`);
+  },
 
-    const response = await fetch(
-      `${this.baseUrl}/transactions?${searchParams}`
-    );
-    if (!response.ok) throw new Error("Failed to fetch transactions");
-    return response.json();
-  }
+  getExchangeRates: () => request<ExchangeRate[]>("/exchange-rates"),
 
-  // Exchange Rate APIs
-  async getExchangeRates(): Promise<ExchangeRate[]> {
-    const response = await fetch(`${this.baseUrl}/exchange-rates`);
-    if (!response.ok) throw new Error("Failed to fetch exchange rates");
-    return response.json();
-  }
-
-  async getExchangeRate(from: string, to: string): Promise<ExchangeRate> {
-    const response = await fetch(
-      `${this.baseUrl}/exchange-rates?from=${from}&to=${to}`
-    );
-    if (!response.ok) throw new Error("Failed to fetch exchange rate");
-    return response.json();
-  }
-}
-
-export { ApiService };
-export const apiService = new ApiService();
+  getExchangeRate: (from: string, to: string) =>
+    request<ExchangeRate>(`/exchange-rates?from=${from}&to=${to}`),
+};

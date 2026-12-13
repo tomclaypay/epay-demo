@@ -103,3 +103,26 @@ test("sai hoặc thiếu khóa bí mật: 400, không đổi gì", async () => {
   for (const secretKey of ["sai", undefined]) assert.equal((await callback({ orderCode: "EP9", isCrypto: true, usdAmount: 5, secretKey })).status, 400);
   assert.equal((await state()).available, 1250);
 });
+
+const rows = Array.from({ length: 23 }, (_, i) => ({ transactionId: `DEP_${i}`, method: i % 2 ? "crypto" : "vietqr", type: "deposit", amount: 10, status: "success", createdAt: "2026-12-01T00:00:00.000Z", ref: `EP${i}` }));
+
+test("phân trang theo số dòng", async () => {
+  await reset({ transactions: rows });
+  const p2 = (await api("/api/transactions?limit=10&offset=10")).body;
+  assert.deepEqual([p2.transactions[0].transactionId, p2.transactions.length, p2.pagination.totalPages], ["DEP_10", 10, 3]);
+});
+test("tham số hỏng dùng mặc định", async () => {
+  await reset({ transactions: rows });
+  assert.equal((await api("/api/transactions?limit=abc&offset=-5")).body.transactions.length, 20);
+});
+test("tìm theo mã ePay, lọc phương thức", async () => {
+  await reset({ transactions: rows });
+  assert.deepEqual((await api("/api/transactions?search=ep22")).body.transactions.map((t) => t.ref), ["EP22"]);
+  assert.equal((await api("/api/transactions?type=deposit&method=crypto&limit=1")).body.transactions[0].transactionId, "DEP_1");
+});
+test("một lệnh, và lệnh không tồn tại", async () => {
+  await reset({ transactions: rows });
+  assert.equal((await api("/api/transactions/DEP_3")).body.ref, "EP3");
+  const r = await api("/api/transactions/KHONG_CO");
+  assert.deepEqual([r.status, r.body.code], [404, "notFound"]);
+});

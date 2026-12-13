@@ -1,92 +1,57 @@
 import { NextResponse } from "next/server";
-import { promises as fs } from "fs";
-import path from "path";
+import { exceptionResponse } from "@/lib/api-error";
+import { round2, type Order, type OrderType } from "@/lib/orders";
 import { loadTransactions } from "@/lib/supabase";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const type = searchParams.get("type"); // 'deposit' | 'withdraw' | 'all'
-    const limit = Number.parseInt(searchParams.get("limit") || "20");
-    const offset = Number.parseInt(searchParams.get("offset") || "0");
-    const search = searchParams.get("search") || "";
-    console.log({ type, limit, offset });
-    const transactionsData = await loadTransactions(
+    const query = new URL(request.url).searchParams;
+    const type = query.get("type");
+    const method = query.get("method");
+    const search = (query.get("search") ?? "").trim().toLowerCase();
+    const limit = Math.min(Math.max(Number.parseInt(query.get("limit") ?? "") || 20, 1), 100);
+    const offset = Math.max(Number.parseInt(query.get("offset") ?? "") || 0, 0);
+
+    const { transactions }: { transactions: Order[] } = await loadTransactions(
       "epay",
       "transactions.json"
     );
 
-    // Filter by type if specified
-    let filteredTransactions = transactionsData.transactions;
-    // summary statistics
-    const totalDeposits = filteredTransactions
-      .filter((tx) => tx.type === "deposit" && tx.status === "success")
-      .reduce((sum, tx) => sum + tx.amount, 0);
-    const totalWithdrawals = filteredTransactions
-      .filter((tx) => tx.type === "withdraw" && tx.status === "success")
-      .reduce((sum, tx) => sum + tx.amount, 0);
-    const netBalance = totalDeposits - totalWithdrawals;
-    const depositCount = filteredTransactions.filter(
-      (tx) => tx.type === "deposit"
-    ).length;
-    const withdrawalCount = filteredTransactions.filter(
-      (tx) => tx.type === "withdraw"
-    ).length;
-
-    if (type && type !== "all") {
-      filteredTransactions = transactionsData.transactions.filter(
-        (tx) => tx.type === type
+    const sum = (wanted: OrderType) =>
+      round2(
+        transactions
+          .filter((o) => o.type === wanted && o.status === "success")
+          .reduce((total, o) => total + o.amount, 0)
       );
-    }
-    if (search) {
-      const lowerSearch = search.toLowerCase();
-      filteredTransactions = filteredTransactions.filter(
-        (tx) =>
-          tx.transactionId.toLowerCase().includes(lowerSearch) ||
-          (tx.walletAddress &&
-            tx.walletAddress.toLowerCase().includes(lowerSearch)) ||
-          (tx.bankAccountNumberDest &&
-            tx.bankAccountNumberDest.toLowerCase().includes(lowerSearch)) ||
-          (tx.bankAccountNameDest &&
-            tx.bankAccountNameDest.toLowerCase().includes(lowerSearch)) ||
-          (tx.bankNameDest &&
-            tx.bankNameDest.toLowerCase().includes(lowerSearch))
-      );
-    }
+    const totalDeposits = sum("deposit");
+    const totalWithdrawals = sum("withdraw");
 
-    // Calculate total pages
-    const totalPages = Math.ceil(filteredTransactions.length / limit);
-
-    // Apply pagination
-    const paginatedTransactions = filteredTransactions.slice(
-      offset,
-      offset + limit
+    const matches = transactions.filter(
+      (o) =>
+        (!type || type === "all" || o.type === type) &&
+        (!method || o.method === method) &&
+        (!search ||
+          o.transactionId.toLowerCase().includes(search) ||
+          o.ref?.toLowerCase().includes(search))
     );
 
-    const response = {
-      transactions: paginatedTransactions,
+    return NextResponse.json({
+      transactions: matches.slice(offset, offset + limit),
       pagination: {
-        total: filteredTransactions.length,
+        total: matches.length,
+        totalPages: Math.ceil(matches.length / limit),
         limit,
-        totalPages,
         offset,
-        hasMore: offset + limit < filteredTransactions.length,
       },
       stats: {
         totalDeposits,
         totalWithdrawals,
-        netBalance,
-        depositCount,
-        withdrawalCount,
+        netBalance: round2(totalDeposits - totalWithdrawals),
       },
-    };
-
-    return NextResponse.json(response);
+    });
   } catch (error) {
-    console.error("Error reading transactions:", error);
-    return NextResponse.json(
-      { error: "Failed to load transactions" },
-      { status: 500 }
-    );
+    return exceptionResponse(error);
   }
 }
