@@ -162,3 +162,9 @@ test("đọc lại luôn thấy dữ liệu mới, không qua bộ nhớ đệm"
   }
   assert.deepEqual(seen, [["pending", "pending", 10], ["success", "success", 20]]);
 });
+test("không đọc được số dư: báo chưa gửi lệnh, không gọi ePay", async () => {
+  await reset(); await mode("storage-down");
+  const r = await api("/api/withdraw", bank);
+  assert.deepEqual([r.status, r.body.code], [500, "notSent"]);
+  assert.equal((await state()).epayCalls.length, 0);
+});

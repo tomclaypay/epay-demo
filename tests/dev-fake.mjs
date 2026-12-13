@@ -68,6 +68,7 @@ const server = createServer(async (req, res) => {
   }
   const file = pathname.match(/\/object\/epay\/(.+)$/)?.[1];
   if (file) {
+    if (mode === "storage-down") return json(500, { message: "storage down" });
     if (req.method !== "GET") return (files[file] = body), json(200, { Id: "1", Key: `epay/${file}` });
     if (files[file]) return json(200, files[file]);
     return json(400, { statusCode: "404", error: "not_found", message: "Object not found" });

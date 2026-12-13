@@ -44,7 +44,7 @@ export default function WithdrawPage() {
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState("");
 
-  const [banks, setBanks] = useState<string[]>([]);
+  const [banks, setBanks] = useState<string[] | null>(null);
   const [banksFailed, setBanksFailed] = useState(false);
   const loadBanks = () => {
     setBanksFailed(false);
@@ -183,12 +183,13 @@ export default function WithdrawPage() {
                   id="bank"
                   value={bank}
                   onChange={(event) => setBank(event.target.value)}
-                  className={controlClass}
+                  disabled={!banks}
+                  className={`${controlClass} disabled:text-muted-foreground`}
                 >
                   <option value="" disabled>
-                    {t("selectBank")}
+                    {t(banks ? "selectBank" : "banksLoading")}
                   </option>
-                  {banks.map((name) => (
+                  {banks?.map((name) => (
                     <option key={name}>{name}</option>
                   ))}
                 </select>

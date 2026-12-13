@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { errorResponse, exceptionResponse } from "@/lib/api-error";
+import {
+  errorResponse,
+  exceptionResponse,
+  type ErrorCode,
+} from "@/lib/api-error";
 import { epayAPI } from "@/lib/epay-api";
 import { exclusive } from "@/lib/exclusive";
 import {
@@ -62,7 +66,12 @@ export async function POST(request: Request) {
     if (method === "crypto" && !addressMatchesChain(chain!, address))
       return errorResponse("badAddress");
     // Trừ trước khi gọi ePay, nếu không nhiều lệnh cùng lúc sẽ rút quá số dư.
-    const invalid = await debit(method, body.amount);
+    const invalid = await debit(method, body.amount).catch(
+      (error): ErrorCode => {
+        console.error(error);
+        return "notSent";
+      }
+    );
     if (invalid) return errorResponse(invalid);
 
     const order: Order = {

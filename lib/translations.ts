@@ -105,6 +105,7 @@ export const translations = {
     customerReceives: "Khách nhận {vnd}",
     withdrawRange: "Từ {min} đến {max} USD, miễn phí",
     createWithdraw: "Tạo lệnh rút",
+    banksLoading: "Đang tải danh sách ngân hàng…",
     banksFailed: "Không tải được danh sách ngân hàng",
 
     // Withdraw outcome unknown
@@ -236,6 +237,7 @@ export const translations = {
     customerReceives: "Customer receives {vnd}",
     withdrawRange: "{min} to {max} USD, no fee",
     createWithdraw: "Create withdrawal",
+    banksLoading: "Loading the bank list…",
     banksFailed: "Could not load the bank list",
 
     // Withdraw outcome unknown

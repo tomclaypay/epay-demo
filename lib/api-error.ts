@@ -8,6 +8,7 @@ export type ErrorCode =
   | "badAddress"
   | "notFound"
   | "gateway"
+  | "notSent"
   | "server";
 
 const ERRORS: Record<ErrorCode, [status: number, message: string]> = {
@@ -19,6 +20,7 @@ const ERRORS: Record<ErrorCode, [status: number, message: string]> = {
   badAddress: [400, "Wallet address does not match the network"],
   notFound: [404, "Order not found"],
   gateway: [502, "ePay did not accept the request"],
+  notSent: [500, "The order was not sent to ePay"],
   server: [500, "Internal server error"],
 };
 
