@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Bản mẫu giao diện ePay demo</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}:root{--bg-primary:#f5f5f7;--bg-secondary:#fff;--border:#d1d1d6;--text-primary:#1d1d1f;--text-secondary:#5f5f66}body{background:var(--bg-primary);color:var(--text-primary);font-family:system-ui,sans-serif;line-height:1.5;padding:2rem}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap">
+
+<style>
+  .switch { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem 0; margin-bottom: .5rem; background: var(--bg-primary); }
+  .switch button { font: inherit; font-size: .9rem; padding: .45rem .9rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); cursor: pointer; }
+  .switch button[aria-pressed=true] { background: var(--text-primary); color: var(--bg-primary); border-color: var(--text-primary); }
+  .note { color: var(--text-secondary); max-width: 80ch; font-size: .95rem; margin-bottom: 1rem; min-height: 3em; }
+  .pair { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 1.5rem; align-items: start; }
+  @media (max-width: 1080px) { .pair { grid-template-columns: minmax(0,1fr); } .phone { width: 340px; } }
+  .desk, .phone { container-type: inline-size; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+  .phone { border-radius: 26px; }
+
+  .c { --pri: #007489; --ink: #1d2b31; --soft: #4d626b; --line: #dfe7ea; --tint: #f3f7f8; min-height: 640px; display: flex; flex-direction: column; background: #fff; color: var(--ink); font: 400 14.5px/1.5 "Be Vietnam Pro", sans-serif; font-variant-numeric: tabular-nums; }
+  .c button, .c input, .c select { font: inherit; color: inherit; }
+  .c button, .c [data-go] { cursor: pointer; }
+  .c :focus-visible { outline: 3px solid #7cc4d1; outline-offset: 2px; }
+  .c .bar { display: flex; align-items: center; gap: 18px; padding: 0 28px; height: 64px; border-bottom: 1px solid var(--line); }
+  .c .logo { font-weight: 600; font-size: 18px; } .c .bal { margin-left: auto; white-space: nowrap; } .c .bal b { font-weight: 600; }
+  .c .lang { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 5px 10px; font-size: 13.5px; }
+  .c .body { display: grid; grid-template-columns: 216px minmax(0,1fr); flex: 1; }
+  .c .side { border-right: 1px solid var(--line); padding: 18px 12px; display: grid; gap: 4px; align-content: start; }
+  .c .nav { display: flex; align-items: center; gap: 11px; padding: 11px 14px; border-radius: 8px; border: 0; background: none; text-align: left; }
+  .c .nav svg { width: 18px; height: 18px; flex: none; } .c .nav[aria-current] { color: var(--pri); font-weight: 600; } .c .side .nav[aria-current] { background: #e3f2f5; } .c .side .nav:not([aria-current]):hover { background: var(--tint); }
+  .c .tabs { display: none; border-top: 1px solid var(--line); background: #fff; }
+  .c .main { padding: 30px 36px 40px; max-width: 640px; } .c .main.wide { max-width: 940px; }
+  .c .h { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; margin-bottom: 20px; }
+  .c .back { border: 0; background: none; color: var(--pri); font-weight: 500; padding: 0; margin-bottom: 12px; }
+
+  .c .ways { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #c4d3d8; border-radius: 10px; overflow: hidden; margin-bottom: 26px; }
+  .c .way { border: 0; background: #fff; text-align: left; padding: 14px 18px; } .c .way + .way { border-left: 1px solid #c4d3d8; }
+  .c .way b { display: block; font-weight: 600; font-size: 15.5px; } .c .way small { font-size: 13px; color: var(--soft); }
+  .c .way[aria-pressed=true] { background: #e3f2f5; box-shadow: inset 0 -3px 0 var(--pri); }
+  .c .f { margin-bottom: 20px; } .c label, .c .lb { display: block; font-weight: 500; margin-bottom: 6px; }
+  .c .in { display: flex; align-items: baseline; gap: 8px; width: 100%; border: 1px solid #a9bcc3; border-radius: 8px; padding: 11px 14px; background: #fff; }
+  .c .in:focus-within { border-color: var(--pri); box-shadow: 0 0 0 3px #cfe8ed; } .c .in input { border: 0; outline: 0; background: none; width: 100%; min-width: 0; }
+  .c .in.big { padding: 12px 16px; } .c .in.big input { font-size: 28px; font-weight: 600; letter-spacing: -.01em; } .c .in.big span { font-size: 17px; color: var(--soft); }
+  .c .in select { border: 0; outline: 0; background: none; width: 100%; }
+  .c .hint { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-top: 7px; color: var(--soft); font-size: 13.5px; } .c .hint b { color: var(--ink); font-weight: 600; }
+  .c .bad .in { border-color: #b3372e; } .c .err { display: none; color: #a32c24; } .c .bad .err { display: block; } .c .bad .ok { display: none; }
+  .c .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .c .go { border: 0; background: var(--pri); color: #fff; font-weight: 600; padding: 13px 20px; border-radius: 8px; } .c .go:hover { background: #005f71; } .c .go.full { width: 100%; }
+  .c .alt { border: 1px solid #a9bcc3; background: #fff; border-radius: 8px; padding: 9px 14px; font-weight: 500; }
+
+  .c .box { background: var(--tint); border-radius: 12px; padding: 20px 22px; display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin-bottom: 26px; }
+  .c .amt { font-size: 27px; font-weight: 600; line-height: 1.2; } .c .sub { color: var(--soft); }
+  .c ol { list-style: none; }
+  .c li { position: relative; padding: 0 0 22px 34px; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; }
+  .c li::before { content: ""; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--pri); }
+  .c li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 24px; bottom: 2px; width: 2px; background: #c9dde2; }
+  .c li b { font-weight: 600; } .c li small { grid-column: 1/-1; font-size: 13.5px; color: var(--soft); } .c li time { color: var(--soft); }
+  .c li.now::before { background: #fff; box-shadow: inset 0 0 0 5px var(--pri); } .c li.todo::before { background: #fff; box-shadow: inset 0 0 0 2px #b4c6cc; } .c li.todo b { font-weight: 400; color: #5b6f77; }
+  .c li.no::before { background: #b3372e; } .c li.no b { color: #a32c24; }
+
+  .c .qr { display: grid; grid-template-columns: 172px 1fr; gap: 22px; align-items: center; margin-bottom: 18px; } .c .qr svg { width: 172px; height: 172px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; }
+  .c .addr { font-weight: 500; font-size: 15.5px; overflow-wrap: anywhere; margin-bottom: 12px; } .c .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .c .warn { background: #fff3d9; color: #5e3d00; border-radius: 8px; padding: 12px 16px; margin-bottom: 26px; }
+
+  .c .sums { display: flex; flex-wrap: wrap; gap: 10px 44px; margin-bottom: 24px; } .c .sums div { color: var(--soft); } .c .sums b { display: block; color: var(--ink); font-weight: 600; font-size: 20px; }
+  .c .tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; } .c .tools .in { flex: 1 1 220px; padding: 8px 14px; } .c .seg { display: flex; border: 1px solid #c4d3d8; border-radius: 8px; overflow: hidden; } .c .seg button { border: 0; background: #fff; padding: 8px 14px; } .c .seg button + button { border-left: 1px solid #c4d3d8; } .c .seg [aria-pressed=true] { background: #e3f2f5; color: var(--pri); font-weight: 600; }
+  .c .row { display: grid; grid-template-columns: 1.5fr 1fr 104px 118px 132px; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 14px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; } .c button.row:hover { background: var(--tint); }
+  .c .row.hd { color: var(--soft); font-size: 13.5px; padding-block: 10px; } .c .row b { font-weight: 600; } .c .row small { display: block; color: var(--soft); font-size: 13.5px; } .c .row .num { text-align: right; font-weight: 600; } .c .row.hd .num { font-weight: 400; }
+  .c .st { justify-self: start; border-radius: 6px; padding: 3px 9px; font-size: 13.5px; font-weight: 500; background: #e0f1ec; color: #0b5c45; white-space: nowrap; } .c .st.w { background: #fff3d9; color: #6f4900; } .c .st.x { background: #fbe9e7; color: #a32c24; }
+
+  @container (max-width: 600px) {
+    .c { min-height: 700px; } .c .bar { padding: 0 18px; height: 56px; gap: 12px; } .c .bal { font-size: 13.5px; }
+    .c .body { grid-template-columns: minmax(0,1fr); } .c .side { display: none; }
+    .c .tabs { display: grid; grid-template-columns: repeat(3,1fr); } .c .tabs .nav { flex-direction: column; gap: 3px; font-size: 12.5px; padding: 9px 4px 11px; }
+    .c .main { padding: 22px 18px 28px; } .c .h { font-size: 21px; margin-bottom: 16px; } .c .two { grid-template-columns: 1fr; } .c .way { padding: 12px 14px; }
+    .c .box { padding: 18px; } .c .box .go { width: 100%; } .c .qr { grid-template-columns: 1fr; justify-items: center; text-align: center; } .c .btns { justify-content: center; }
+    .c .sums { gap: 10px 24px; } .c .sums b { font-size: 16.5px; } .c .sums div { font-size: 13.5px; } .c .seg { width: 100%; } .c .seg button { flex: 1; }
+    .c .row.hd { display: none; } .c .row { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 13px 2px; } .c .row .code { display: none; } .c .row .when { grid-row: 2; grid-column: 1; color: var(--soft); font-size: 13.5px; } .c .row .st { grid-row: 2; grid-column: 2; justify-self: end; } .c .row .num { grid-row: 1; grid-column: 2; }
+  }
+</style>
+
+<h2>Các màn còn lại, theo hướng 3</h2>
+<div class="switch" role="group" aria-label="Chọn màn hình"></div>
+<p class="note"></p>
+<div class="pair"><div class="desk"></div><div class="phone"></div></div>
+
+<script>
+(() => {
+  const I = { nap: 'M12 4v14m-6-6 6 6 6-6', rut: 'M12 20V6m-6 6 6-6 6 6', ls: 'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' };
+  const nav = cur => [['nap','Nạp tiền'],['rut','Rút tiền'],['ls','Lịch sử']].map(([k,t]) => `<button type="button" class="nav" data-go="${k}" ${k===cur?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[k]}"/></svg>${t}</button>`).join('');
+  const shell = (cur, html, wide) => `<div class="c"><div class="bar"><div class="logo">ePay demo</div><div class="bal">Số dư <b>1.250,00 USD</b></div><button type="button" class="lang" aria-label="Đổi sang tiếng Anh">VI</button></div><div class="body"><div class="side">${nav(cur)}</div><div class="main ${wide?'wide':''}">${html}</div></div><div class="tabs">${nav(cur)}</div></div>`;
+  const ways = (cur, a, b) => `<div class="ways"><button type="button" class="way" aria-pressed="${cur==='v'}" ${a[1]?`data-go="${a[1]}"`:''}><b>VietQR</b><small>${a[0]}</small></button><button type="button" class="way" aria-pressed="${cur==='c'}" ${b[1]?`data-go="${b[1]}"`:''}><b>Crypto</b><small>${b[0]}</small></button></div>`;
+  const li = (cls, t, time, note) => `<li class="${cls}"><b>${t}</b>${time?`<time>${time}</time>`:''}${note?`<small>${note}</small>`:''}</li>`;
+  const qr = () => { let s=''; const n=25, f=(x,y)=>[[0,0],[18,0],[0,18]].some(([a,b])=>x>=a-1&&x<a+8&&y>=b-1&&y<b+8); for(let y=0;y<n;y++)for(let x=0;x<n;x++) if(!f(x,y)&&((x*7+y*13+x*y*3)%5<2)) s+=`M${x} ${y}h1v1h-1z`; const e=[[0,0],[18,0],[0,18]].map(([a,b])=>`M${a} ${b}h7v7h-7zM${a+1} ${b+1}v5h5v-5zM${a+2} ${b+2}h3v3h-3z`).join(''); return `<svg viewBox="0 0 25 25" role="img" aria-label="Mã QR mẫu"><path fill="#1d2b31" fill-rule="evenodd" d="${s}${e}"/></svg>`; };
+  const row = (t, m, code, when, amt, st, cls, go) => `<button type="button" class="row" data-go="${go||'cho'}"><span><b>${t}</b><small>${m}</small></span><span class="code">${code}</span><span class="when">${when}</span><span class="num">${amt}</span><span class="st ${cls}">${st}</span></button>`;
+
+  const S = {
+    nap: ['Nhập lệnh nạp', 'Chọn phương thức và nhập số tiền trên cùng một trang, bớt một bước so với hiện tại. Thử gõ 100000 vào ô số tiền để xem báo lỗi, hoặc bấm "Tạo lệnh nạp" để sang màn tiến trình.', () => shell('nap', `<div class="h">Nạp tiền</div>${ways('v',['Tức thời đến 15 phút',''],['5 đến 30 phút','crypto'])}
+      <div class="f money"><label>Số tiền</label><div class="in big"><input inputmode="numeric" value="2.300.000" aria-label="Số tiền VND"><span>VND</span></div><div class="hint ok"><span>Nhận <b class="usd">100,00 USD</b></span><span>Tỷ giá 23.000, miễn phí</span></div><div class="hint err">Số tiền phải từ 230.000 đến 253.000.000 VND</div></div>
+      <button type="button" class="go full" data-go="cho">Tạo lệnh nạp</button>`)],
+    crypto: ['Nạp crypto', 'Địa chỉ ví và mã QR hiện ngay dưới phần chọn mạng. Không còn nút "Đã chuyển tiền" báo thành công giả: trang tự chờ callback rồi mới báo tiền về.', () => shell('nap', `<div class="h">Nạp tiền</div>${ways('c',['Tức thời đến 15 phút','nap'],['5 đến 30 phút',''])}
+      <div class="f"><label>Mạng lưới</label><div class="in"><select aria-label="Mạng lưới"><option>Tron (TRC20)</option><option>BNB Smart Chain (BEP20)</option><option>Ethereum (ERC20)</option></select></div></div>
+      <div class="qr">${qr()}<div><div class="lb">Địa chỉ ví</div><div class="addr">TXk3mP9vQeLhRf7uYb2sNcWd8jGt5aZxMN</div><div class="btns"><button type="button" class="alt">Sao chép địa chỉ</button><button type="button" class="alt">Tải ảnh QR</button></div></div></div>
+      <div class="warn">Chỉ gửi qua mạng Tron (TRC20). Gửi sai mạng sẽ mất tiền.</div>
+      <ol>${li('','Đã cấp địa chỉ ví','10:42:05')}${li('now','Chờ khách gửi coin','','Trang này tự cập nhật')}${li('todo','ePay gửi callback')}${li('todo','Cộng vào số dư')}</ol>`)],
+    rut: ['Rút tiền', 'Cùng khung với trang nạp. Hiện luôn số VND khách sẽ nhận và hạn mức ngay dưới ô nhập.', () => shell('rut', `<div class="h">Rút tiền</div>${ways('v',['1 đến 3 ngày làm việc',''],['10 đến 60 phút','rut'])}
+      <div class="f"><label>Số tiền rút</label><div class="in big"><input value="50,00" aria-label="Số tiền USD"><span>USD</span></div><div class="hint"><span>Khách nhận <b>1.150.000 VND</b></span><span>Từ 50 đến 50.000 USD, miễn phí</span></div></div>
+      <div class="f"><label>Ngân hàng</label><div class="in"><select aria-label="Ngân hàng"><option>Vietcombank</option><option>Techcombank</option><option>MB Bank</option></select></div></div>
+      <div class="two"><div class="f"><label>Số tài khoản</label><div class="in"><input value="0071000123456" aria-label="Số tài khoản"></div></div><div class="f"><label>Tên chủ tài khoản</label><div class="in"><input value="NGUYEN VAN A" aria-label="Tên chủ tài khoản"></div></div></div>
+      <button type="button" class="go full" data-go="huy">Tạo lệnh rút</button>`)],
+    ls: ['Lịch sử', 'Bốn thẻ màu gộp thành một dòng tổng. Mỗi lệnh là một hàng gọn, bấm vào để mở tiến trình của lệnh đó.', () => shell('ls', `<div class="h">Lịch sử giao dịch</div>
+      <div class="sums"><div>Đã nạp<b>1.450,00 USD</b></div><div>Đã rút<b>200,00 USD</b></div><div>Chênh lệch<b>1.250,00 USD</b></div></div>
+      <div class="tools"><div class="in"><input placeholder="Tìm theo mã lệnh" aria-label="Tìm theo mã lệnh"></div><div class="seg"><button type="button" aria-pressed="true">Tất cả</button><button type="button" aria-pressed="false">Nạp</button><button type="button" aria-pressed="false">Rút</button></div></div>
+      <div class="row hd"><span>Giao dịch</span><span class="code">Mã ePay</span><span>Thời gian</span><span class="num">USD</span><span>Trạng thái</span></div>
+      ${row('Nạp tiền','VietQR','EP7K2M9','13/12 10:42','+100,00','Đang xử lý','w')}${row('Rút tiền','VietQR','EP7J8T4','12/12 16:20','−50,00','Đã hủy','x','huy')}${row('Nạp tiền','Crypto','EP7J1C8','12/12 09:15','+500,00','Hoàn thành','')}${row('Rút tiền','Crypto','EP7H5R2','11/12 14:03','−200,00','Hoàn thành','')}${row('Nạp tiền','VietQR','EP7G9D3','10/12 08:47','+950,00','Hoàn thành','')}`, true)],
+    huy: ['Lệnh bị hủy', 'Hiện giờ lệnh bị hủy vẫn ghi "Đang xử lý". Màn này nói rõ chuyện gì đã xảy ra và tiền đang ở đâu.', () => shell('rut', `<button type="button" class="back" data-go="ls">Về lịch sử</button><div class="h">Lệnh rút đã bị hủy</div>
+      <div class="box"><div><div class="amt">50,00 USD</div><div class="sub">Về Vietcombank, 0071000123456</div></div><button type="button" class="go" data-go="rut">Tạo lệnh rút khác</button></div>
+      <ol>${li('','Đã tạo lệnh, trừ 50,00 USD từ số dư','16:20:11','Mã ePay: EP7J8T4')}${li('no','ePay gửi callback: đã hủy','16:31:48','Trạng thái: CANCELED')}${li('','Đã hoàn 50,00 USD vào số dư')}</ol>`)],
+    cho: [null, 'Màn tiến trình bạn đã xem ở bước trước, giữ nguyên. Áp dụng chung cho cả nạp và rút.', () => shell('nap', `<div class="h">Chờ bạn chuyển khoản</div><div class="box"><div><div class="amt">2.300.000 VND</div><div class="sub">VietQR, nhận 100,00 USD</div></div><button type="button" class="go">Mở lại trang thanh toán</button></div>
+      <ol>${li('','Đã tạo lệnh','10:42:05','Mã ePay: EP7K2M9')}${li('now','Chờ khách chuyển khoản','','Trang này tự cập nhật')}${li('todo','ePay gửi callback')}${li('todo','Cộng vào số dư')}</ol>`)],
+  };
+
+  const sw = document.querySelector('.switch'), note = document.querySelector('.note');
+  sw.innerHTML = Object.entries(S).filter(([,v]) => v[0]).map(([k,v]) => `<button type="button" data-go="${k}">${v[0]}</button>`).join('');
+  const show = k => { note.textContent = S[k][1]; document.querySelectorAll('.desk,.phone').forEach(el => el.innerHTML = S[k][2]()); sw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === k)); };
+  document.addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) show(t.dataset.go); });
+  document.addEventListener('input', e => { const f = e.target.closest('.money'); if (!f) return; const v = Number(e.target.value.replace(/\D/g,'')); e.target.value = v ? v.toLocaleString('vi-VN') : ''; f.classList.toggle('bad', v < 230000 || v > 253000000); f.querySelector('.usd').textContent = (v/23000).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' USD'; });
+  show('nap');
+})();
+</script>
