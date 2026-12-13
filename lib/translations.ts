@@ -114,7 +114,7 @@ export const translations = {
     // History page
     sumDeposits: "Đã nạp",
     sumWithdrawals: "Đã rút",
-    searchByCode: "Tìm theo mã lệnh hoặc mã ePay",
+    searchByCode: "Tìm mã lệnh hoặc mã ePay",
     filterAll: "Tất cả",
     filterDeposit: "Nạp",
     filterWithdraw: "Rút",
@@ -246,7 +246,7 @@ export const translations = {
     // History page
     sumDeposits: "Deposited",
     sumWithdrawals: "Withdrawn",
-    searchByCode: "Search by order ID or ePay code",
+    searchByCode: "Search order ID or ePay code",
     filterAll: "All",
     filterDeposit: "Deposits",
     filterWithdraw: "Withdrawals",

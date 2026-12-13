@@ -22,11 +22,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-14 items-center gap-3 border-b px-4 md:h-16 md:gap-5 md:px-7">
-        <Link href="/deposit" className="text-lg font-semibold">
+        <Link
+          href="/deposit"
+          className="flex h-11 items-center text-lg font-semibold whitespace-nowrap"
+        >
           ePay demo
         </Link>
         <p className="ml-auto whitespace-nowrap text-sm md:text-base">
-          {t("balanceLabel")}{" "}
+          {/* Máy hẹp không đủ chỗ cho cả nhãn lẫn số dư lớn. */}
+          <span className="max-[380px]:sr-only">{t("balanceLabel")}</span>{" "}
           <b className="font-semibold">
             {balance === null ? "…" : formatUsd(balance, language)}
           </b>
@@ -35,14 +39,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           type="button"
           onClick={() => setLanguage(language === "vi" ? "en" : "vi")}
           aria-label={t("switchLanguage")}
-          className="h-11 min-w-11 cursor-pointer rounded-lg border px-2.5 text-sm hover:bg-muted md:h-9"
+          className="h-11 min-w-11 cursor-pointer rounded-lg border px-2.5 text-sm hover:bg-muted lg:h-9"
         >
           {language.toUpperCase()}
         </button>
       </header>
 
       <div className="flex flex-1">
-        {/* Dưới 768px là thanh cạnh dưới, từ 768px là cột trái. */}
+        {/* Dưới 768px là thanh cạnh dưới (thấp lại khi xoay ngang), từ 768px là cột trái. */}
         <nav
           aria-label={t("mainMenu")}
           className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-background pb-[env(safe-area-inset-bottom)] md:static md:flex md:w-54 md:shrink-0 md:flex-col md:gap-1 md:border-t-0 md:border-r md:px-3 md:py-4.5"
@@ -52,14 +56,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={href}
               href={href}
               aria-current={pathname.startsWith(href) ? "page" : undefined}
-              className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs hover:bg-muted aria-[current]:font-semibold aria-[current]:text-primary md:min-h-11 md:flex-row md:justify-start md:gap-3 md:px-3.5 md:text-[0.9375rem] md:aria-[current]:bg-accent"
+              className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs hover:bg-muted [@media(max-height:500px)]:min-h-11 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-2 aria-[current]:font-semibold aria-[current]:text-primary md:min-h-11 md:flex-row md:justify-start md:gap-3 md:px-3.5 md:text-[0.9375rem] md:aria-[current]:bg-accent"
             >
               <Icon className="size-4.5 shrink-0" aria-hidden />
               {t(label)}
             </Link>
           ))}
         </nav>
-        <main className="min-w-0 flex-1 px-4.5 pt-5.5 pb-28 md:px-9 md:pt-7.5 md:pb-10">
+        <main className="min-w-0 flex-1 *:mx-auto px-4.5 pt-5.5 pb-28 md:px-9 md:pt-7.5 md:pb-10">
           {children}
         </main>
       </div>

@@ -50,12 +50,12 @@ export default function HistoryPage() {
   ] as const;
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-5xl">
       <h1 className="mb-5 text-2xl leading-tight font-semibold tracking-tight">
         {t("transactionHistory")}
       </h1>
 
-      <dl className="mb-6 flex flex-wrap gap-x-6 gap-y-2.5 md:gap-x-11">
+      <dl className="mb-6 flex flex-wrap gap-x-6 gap-y-2.5 lg:gap-x-11">
         {sums.map(([label, value]) => (
           <div key={label}>
             <dt className="text-sm text-muted-foreground md:text-[0.9375rem]">
@@ -80,7 +80,7 @@ export default function HistoryPage() {
           aria-label={t("searchByCode")}
           autoComplete="off"
           spellCheck={false}
-          className={cn(controlClass, "h-11 w-auto flex-[1_1_14rem]")}
+          className={cn(controlClass, "h-11 w-auto flex-[1_1_18rem]")}
         />
         <div
           role="group"
@@ -96,7 +96,7 @@ export default function HistoryPage() {
                 setType(filter.type);
                 setPage(1);
               }}
-              className="h-10.5 flex-1 border-input px-3.5 whitespace-nowrap not-first:border-l hover:bg-muted focus-visible:-outline-offset-2 aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-primary"
+              className="h-11 flex-1 border-input px-3.5 whitespace-nowrap not-first:border-l hover:bg-muted focus-visible:-outline-offset-2 aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-primary"
             >
               {t(filter.label)}
             </button>
