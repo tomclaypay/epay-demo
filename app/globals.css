@@ -4,26 +4,31 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Màu lấy từ logo VASpeedpay: xanh đậm #00102c, xanh #0076fc, tia sét
+     #00e0fc. Nút dùng xanh đậm hơn một bậc để chữ trắng đạt 4,5:1. */
+  --brand-ink: #00102c;
+  --brand-blue: #0076fc;
+  --brand-cyan: #00e0fc;
   --background: #ffffff;
-  --foreground: #1d2b31;
+  --foreground: var(--brand-ink);
   --card: #ffffff;
-  --card-foreground: #1d2b31;
+  --card-foreground: var(--brand-ink);
   --popover: #ffffff;
-  --popover-foreground: #1d2b31;
-  --primary: #007489;
-  --primary-hover: #005f71;
+  --popover-foreground: var(--brand-ink);
+  --primary: #0066e6;
+  --primary-hover: #0052c2;
   --primary-foreground: #ffffff;
-  --secondary: #f3f7f8;
-  --secondary-foreground: #1d2b31;
-  --muted: #f3f7f8;
-  --muted-foreground: #4d626b;
-  --accent: #e3f2f5;
-  --accent-foreground: #1d2b31;
+  --secondary: #f2f6fc;
+  --secondary-foreground: var(--brand-ink);
+  --muted: #f2f6fc;
+  --muted-foreground: #4b5a74;
+  --accent: #e8f1ff;
+  --accent-foreground: var(--brand-ink);
   --destructive: #a32c24;
   --destructive-foreground: #ffffff;
-  --border: #dfe7ea;
-  --input: #a9bcc3;
-  --ring: #007489;
+  --border: #dce4f0;
+  --input: #7c8aa3;
+  --ring: var(--brand-blue);
   --waiting: #6f4900;
   --waiting-bg: #fff3d9;
   --done: #0b5c45;
@@ -85,6 +90,8 @@
 @theme inline {
   --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
   --color-primary-hover: var(--primary-hover);
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-cyan: var(--brand-cyan);
   --color-waiting: var(--waiting);
   --color-waiting-bg: var(--waiting-bg);
   --color-done: var(--done);

@@ -43,11 +43,11 @@ export function MethodPicker({
   return (
     <fieldset className="mb-6.5">
       <legend className="sr-only">{t("paymentMethod")}</legend>
-      <div className="grid grid-cols-2 overflow-hidden rounded-[0.625rem] border border-[#c4d3d8]">
+      <div className="grid grid-cols-2 overflow-hidden rounded-[0.625rem] border border-input">
         {options.map(({ method, name, note }) => (
           <label
             key={method}
-            className="cursor-pointer border-[#c4d3d8] px-3.5 py-3 first:border-r hover:bg-muted has-checked:bg-accent has-checked:shadow-[inset_0_-3px_0_var(--primary)] has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring sm:px-4.5 sm:py-3.5"
+            className="relative cursor-pointer border-input px-3.5 py-3 first:border-r hover:bg-muted has-checked:bg-accent has-checked:after:absolute has-checked:after:inset-x-0 has-checked:after:bottom-0 has-checked:after:h-[3px] has-checked:after:bg-linear-to-r has-checked:after:from-brand-cyan has-checked:after:to-brand-blue has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring sm:px-4.5 sm:py-3.5"
           >
             <input
               type="radio"

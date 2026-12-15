@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const DOT: Record<Step["state"], string> = {
   done: "border-primary bg-primary",
   now: "border-primary bg-background border-[5px]",
-  todo: "border-[#8ea5ad] bg-background",
+  todo: "border-input bg-background",
   failed: "border-cancel bg-cancel",
 };
 const STATE_TEXT = {
@@ -37,9 +37,15 @@ export function Timeline({ steps }: { steps: Step[] }) {
             )}
           />
           {index < steps.length - 1 && (
+            // Đoạn đã đi qua mang màu tia sét của logo.
             <span
               aria-hidden
-              className="absolute top-6 bottom-0.5 left-2 w-0.5 bg-[#c9dde2]"
+              className={cn(
+                "absolute top-6 bottom-0.5",
+                step.state === "done"
+                  ? "left-[7.5px] w-[3px] bg-linear-to-b from-brand-cyan to-brand-blue"
+                  : "left-2 w-0.5 bg-border"
+              )}
             />
           )}
           <span
