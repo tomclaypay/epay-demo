@@ -22,17 +22,32 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-14 items-center gap-2 border-b px-4 sm:gap-3 md:h-16 md:gap-5 md:px-7">
+        {/* Đủ logo, nhãn và số dư 8 chữ số cần 500px; hẹp hơn chỉ hiện phần VA. */}
         <Link
           href="/deposit"
-          className="flex h-11 items-center text-lg font-semibold whitespace-nowrap"
+          aria-label="VASpeedpay demo"
+          className="flex h-11 shrink-0 items-center gap-2"
         >
-          {/* Đủ tên, nhãn và số dư 8 chữ số cần 460px. */}
-          <span>
-            VaSpeedPay<span className="max-[460px]:sr-only"> demo</span>
+          <img
+            src="/brand/vaspeedpay-mark.png"
+            alt=""
+            width={51}
+            height={28}
+            className="h-7 w-auto min-[500px]:hidden"
+          />
+          <img
+            src="/brand/vaspeedpay-logo.png"
+            alt=""
+            width={155}
+            height={28}
+            className="hidden h-7 w-auto min-[500px]:block"
+          />
+          <span className="text-sm text-muted-foreground max-[500px]:hidden">
+            demo
           </span>
         </Link>
         <p className="ml-auto text-right text-sm leading-tight md:text-base">
-          <span className="whitespace-nowrap max-[460px]:sr-only">
+          <span className="whitespace-nowrap max-[500px]:sr-only">
             {t("balanceLabel")}
           </span>{" "}
           <b className="font-semibold">
