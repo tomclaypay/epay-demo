@@ -21,16 +21,20 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-14 items-center gap-3 border-b px-4 md:h-16 md:gap-5 md:px-7">
+      <header className="flex h-14 items-center gap-2 border-b px-4 sm:gap-3 md:h-16 md:gap-5 md:px-7">
         <Link
           href="/deposit"
           className="flex h-11 items-center text-lg font-semibold whitespace-nowrap"
         >
-          ePay demo
+          {/* Đủ tên, nhãn và số dư 8 chữ số cần 460px. */}
+          <span>
+            VaSpeedPay<span className="max-[460px]:sr-only"> demo</span>
+          </span>
         </Link>
-        <p className="ml-auto whitespace-nowrap text-sm md:text-base">
-          {/* Máy hẹp không đủ chỗ cho cả nhãn lẫn số dư lớn. */}
-          <span className="max-[380px]:sr-only">{t("balanceLabel")}</span>{" "}
+        <p className="ml-auto text-right text-sm leading-tight md:text-base">
+          <span className="whitespace-nowrap max-[460px]:sr-only">
+            {t("balanceLabel")}
+          </span>{" "}
           <b className="font-semibold">
             {balance === null ? "…" : formatUsd(balance, language)}
           </b>

@@ -13,7 +13,7 @@ const beVietnam = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "ePay demo",
+  title: "VaSpeedPay demo",
   description: "Thử quy trình nạp và rút tiền qua cổng ePay",
 };
 
